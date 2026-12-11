@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/dhkatz/SlayTheSpirits/compare/v0.2.1...v0.3.0) (2026-12-11)
+
+
+### Features
+
+* Tavern runes for ARAM: Mayhem, when it's installed ([#20](https://github.com/dhkatz/SlayTheSpirits/issues/20)) ([3deb11f](https://github.com/dhkatz/SlayTheSpirits/commit/3deb11f1c8189602a8ba0b80d633844dee6372d0))
+
 ## [0.2.1](https://github.com/dhkatz/SlayTheSpirits/compare/v0.2.0...v0.2.1) (2026-11-19)
 
 
