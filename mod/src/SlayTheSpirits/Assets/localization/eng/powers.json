@@ -20,5 +20,17 @@
   "SPIRITS_HAPPY_HOUR_POWER.description": "Whenever you take a [gold]Sip[/gold], draw cards.",
   "SPIRITS_HAPPY_HOUR_POWER.smartDescription": "Whenever you take a [gold]Sip[/gold], draw [blue]{Amount}[/blue] card(s).",
   "SPIRITS_DINE_AND_DASH_POWER.title": "Dine and Dash",
-  "SPIRITS_DINE_AND_DASH_POWER.description": "This combat, the first penalty you would receive each turn goes to a random teammate."
+  "SPIRITS_DINE_AND_DASH_POWER.description": "This combat, the first penalty you would receive each turn goes to a random teammate.",
+  "SPIRITS_VELVET_ROPE_POWER.title": "Velvet Rope",
+  "SPIRITS_VELVET_ROPE_POWER.description": "Whenever a player drinks, gain [gold]Block[/gold].",
+  "SPIRITS_VELVET_ROPE_POWER.smartDescription": "Whenever a player drinks, gain [blue]{Amount}[/blue] [gold]Block[/gold].",
+  "SPIRITS_ONE_FOR_THE_FALLEN_POWER.title": "One for the Fallen",
+  "SPIRITS_ONE_FOR_THE_FALLEN_POWER.description": "When this dies, a random player takes a [gold]Sip[/gold].",
+  "SPIRITS_ONE_FOR_THE_FALLEN_POWER.smartDescription": "When this dies, a random player takes [blue]{Amount}[/blue] [gold]Sip(s)[/gold].",
+  "SPIRITS_DUTCH_COURAGE_POWER.title": "Dutch Courage",
+  "SPIRITS_DUTCH_COURAGE_POWER.description": "Whenever a player drinks, gain [gold]Strength[/gold].",
+  "SPIRITS_DUTCH_COURAGE_POWER.smartDescription": "Whenever a player drinks, gain [blue]{Amount}[/blue] [gold]Strength[/gold].",
+  "SPIRITS_MEAN_DRUNK_POWER.title": "Mean Drunk",
+  "SPIRITS_MEAN_DRUNK_POWER.description": "Whenever this deals unblocked attack damage to a player, they take a [gold]Sip[/gold].",
+  "SPIRITS_MEAN_DRUNK_POWER.smartDescription": "Whenever this deals unblocked attack damage to a player, they take [blue]{Amount}[/blue] [gold]Sip(s)[/gold]."
 }

@@ -67,10 +67,18 @@ for (const folder of ['relics', 'potions', 'rest_site', 'powers', 'cards', 'even
 for (const folder of ['icons', 'characters']) {
 	if (existsSync(join(gameAssets, folder))) cpSync(join(gameAssets, folder), join(publicImages, 'game', folder), { recursive: true });
 }
-/** One of the mod's images, by its model's entry, if it has one. */
+/** ARAM: Mayhem's file name for a rune's icon: the entry in lowerCamel case (SPIRITS_KINGS_CUP -> spiritsKingsCup). */
+const camelStem = (entry) =>
+	entry
+		.toLowerCase()
+		.split('_')
+		.filter(Boolean)
+		.map((part, i) => (i === 0 ? part : part[0].toUpperCase() + part.slice(1)))
+		.join('');
+/** One of the mod's images, by its model's entry, if it has one (runes use ARAM's name for it). */
 const image = (folder, entry) => {
-	const file = `${entry.toLowerCase()}.png`;
-	return existsSync(join(publicImages, folder, file)) ? `generated/images/${folder}/${file}` : null;
+	const file = [`${entry.toLowerCase()}.png`, `${camelStem(entry)}.png`].find((f) => existsSync(join(publicImages, folder, f)));
+	return file ? `generated/images/${folder}/${file}` : null;
 };
 /** One of the game's images (a path from game-assets/glossary.json). */
 const gameImage = (path) => (path ? `generated/images/game/${path}` : null);
@@ -468,6 +476,18 @@ for (const [, name, tier, character] of read(join(mod, 'SlayTheSpiritsMod.cs')).
 	}
 	const only = character ? ` Only offered to the ${character}.` : '';
 	relics.push(relicEntry(name, runePool, tier, found, `${runePool.found}${only}`));
+}
+
+// Enemy Tavern runes: `context.Hextech.AddEnemyHex<SpiritsX, SpiritsXPower>(HextechRarity.Gold, 1, 1, 2, ...)`. The
+// relic is only ARAM's display for them; its description gives every act's number.
+const enemyRunePool = pool('Enemy Tavern runes', 'relicPools', 'HextechEnemyRunes') ?? {};
+for (const [, name, tier] of read(join(mod, 'SlayTheSpiritsMod.cs')).matchAll(/\.AddEnemyHex<(\w+), \w+>\(HextechRarity\.(\w+)/g)) {
+	const found = relicClasses.get(name);
+	if (!found) {
+		fail(name, 'registered as an enemy rune but no class found in Relics/');
+		continue;
+	}
+	relics.push(relicEntry(name, enemyRunePool, tier, found));
 }
 
 // --- Potions ------------------------------------------------------------------------------------------------------

@@ -76,6 +76,22 @@ public sealed record HextechRune(Type Type, HextechRarity Rarity)
     public string? PoolLabel { get; init; }
 }
 
+/// <summary>How an enemy hex joins ARAM: Mayhem's pools: every enemy gets the power once per combat.</summary>
+/// <param name="DisplayType">
+/// What ARAM shows for it (title, icon, the <c>&lt;stem&gt;.enemyDescription</c> text): a concrete <c>RelicModel</c>
+/// subclass whose <c>Rarity</c> is <c>Starter</c>. Nobody ever holds it.
+/// </param>
+/// <param name="PowerType">The effect: a concrete <c>PowerModel</c> subclass, applied to every enemy.</param>
+/// <param name="Rarity">Its Hextech tier.</param>
+/// <param name="AmountAct1">The power's amount in act 1; 0 or less skips that act.</param>
+/// <param name="AmountAct2">The amount in act 2.</param>
+/// <param name="AmountAct3">The amount in act 3 and later.</param>
+public sealed record HextechEnemyHex(Type DisplayType, Type PowerType, HextechRarity Rarity, int AmountAct1, int AmountAct2, int AmountAct3)
+{
+    /// <summary>Off by default in new ARAM configs (existing configs see it on).</summary>
+    public bool Disabled { get; init; }
+}
+
 /// <summary>
 /// Calls ARAM: Mayhem's public soft-dependency API (<c>HextechRunes.HextechRunesInterop</c>) through reflection, so a
 /// mod can add runes without referencing its DLL and still runs when it isn't installed.
@@ -98,24 +114,39 @@ public sealed class HextechInterop
     private readonly MethodInfo _registerPlayerRune;
     private readonly MethodInfo? _setPoolLabel;
     private readonly MethodInfo? _registerSectionTitle;
+    private readonly MethodInfo? _registerEnemyHex;
 
-    private HextechInterop(int apiVersion, MethodInfo registerPlayerRune, MethodInfo? setPoolLabel, MethodInfo? registerSectionTitle)
+    private HextechInterop(
+        int apiVersion,
+        MethodInfo registerPlayerRune,
+        MethodInfo? setPoolLabel,
+        MethodInfo? registerSectionTitle,
+        MethodInfo? registerEnemyHex)
     {
         ApiVersion = apiVersion;
         _registerPlayerRune = registerPlayerRune;
         _setPoolLabel = setPoolLabel;
         _registerSectionTitle = registerSectionTitle;
+        _registerEnemyHex = registerEnemyHex;
     }
 
-    /// <summary>ARAM's interop version: 1 since 0.9.7, 2 adds <see cref="HextechRuneOptions.GuaranteedFirstPick"/>.</summary>
+    /// <summary>
+    /// ARAM's interop version: 1 since 0.9.7, 2 adds <see cref="HextechRuneOptions.GuaranteedFirstPick"/>, 3 (0.10.2)
+    /// adds enemy hexes.
+    /// </summary>
     public int ApiVersion { get; }
 
+    /// <summary>Whether this ARAM takes enemy hexes (API version 3, and a run filter type was given to <see cref="Bind"/>).</summary>
+    public bool SupportsEnemyHexes => _registerEnemyHex is not null;
+
     /// <summary>
-    /// Binds to ARAM in <paramref name="assembly"/>. <paramref name="predicateType"/> is the availability filter's
-    /// type, <c>Func&lt;Player, bool&gt;</c> (a game type, so the game-bound layer supplies it).
+    /// Binds to ARAM in <paramref name="assembly"/>. <paramref name="predicateType"/> is the player rune filter's
+    /// type, <c>Func&lt;Player, bool&gt;</c>, and <paramref name="runPredicateType"/> the enemy hex filter's,
+    /// <c>Func&lt;IRunState, bool&gt;</c> (game types, so the game-bound layer supplies them). Without the second,
+    /// enemy hexes aren't bound.
     /// </summary>
     /// <exception cref="NotSupportedException">This version of ARAM has no usable interop API; the message says why.</exception>
-    public static HextechInterop Bind(Assembly assembly, Type predicateType)
+    public static HextechInterop Bind(Assembly assembly, Type predicateType, Type? runPredicateType = null)
     {
         ArgumentNullException.ThrowIfNull(assembly);
         ArgumentNullException.ThrowIfNull(predicateType);
@@ -131,11 +162,20 @@ public sealed class HextechInterop
         var register = interop.GetMethod("RegisterPlayerRune", PublicStatic, signature)
             ?? throw new NotSupportedException($"{TypeName}.RegisterPlayerRune has an unexpected signature (API version {version}).");
 
+        // API 3: an older ARAM simply has no such method.
+        var registerEnemyHex = version >= 3 && runPredicateType is not null
+            ? interop.GetMethod(
+                "RegisterEnemyHex",
+                PublicStatic,
+                [typeof(Type), typeof(Type), typeof(string), typeof(int), typeof(int), typeof(int), typeof(string), typeof(string), runPredicateType])
+            : null;
+
         return new HextechInterop(
             version,
             register,
             interop.GetMethod("SetPlayerRunePoolLabel", PublicStatic, [typeof(Type), typeof(string)]),
-            interop.GetMethod("RegisterConfigSectionTitle", PublicStatic, [typeof(string), typeof(string)]));
+            interop.GetMethod("RegisterConfigSectionTitle", PublicStatic, [typeof(string), typeof(string)]),
+            registerEnemyHex);
     }
 
     /// <summary>
@@ -175,6 +215,54 @@ public sealed class HextechInterop
         }
 
         return flags;
+    }
+
+    /// <summary>Adds an enemy hex to ARAM's pools.</summary>
+    /// <param name="hex">The hex.</param>
+    /// <param name="modId">The registering mod's id (icon path and config menu grouping).</param>
+    /// <param name="isAvailable">
+    /// Whether it may be rolled in a run, as the <c>runPredicateType</c> given to <see cref="Bind"/>. It runs on every
+    /// peer and must give the same answer on each: read only synced state.
+    /// </param>
+    /// <returns>False if this version of ARAM can't take enemy hexes (<see cref="SupportsEnemyHexes"/>).</returns>
+    /// <exception cref="ArgumentException">ARAM rejected a value.</exception>
+    /// <exception cref="InvalidOperationException">Too late, or its id collides with another enemy hex.</exception>
+    public bool RegisterEnemyHex(HextechEnemyHex hex, string modId, Delegate? isAvailable)
+    {
+        ArgumentNullException.ThrowIfNull(hex);
+        ArgumentException.ThrowIfNullOrWhiteSpace(modId);
+        if (_registerEnemyHex is null)
+        {
+            return false;
+        }
+
+        Invoke(_registerEnemyHex,
+        [
+            hex.DisplayType,
+            hex.PowerType,
+            hex.Rarity.ToString(),
+            hex.AmountAct1,
+            hex.AmountAct2,
+            hex.AmountAct3,
+            hex.Disabled ? "Disabled" : null,
+            modId,
+            isAvailable,
+        ]);
+        return true;
+    }
+
+    /// <summary>
+    /// The file name ARAM looks for a rune's or enemy hex's icon under, without <c>.png</c>
+    /// (<c>res://&lt;modId&gt;/images/relics/&lt;stem&gt;.png</c>): the model entry in lowerCamel case, so
+    /// <c>MY_ENEMY_HEX</c> is <c>myEnemyHex</c>. Its <c>&lt;stem&gt;.enemyDescription</c> text uses it too.
+    /// </summary>
+    public static string ImageFileStem(string entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        var parts = entry.ToLowerInvariant().Split('_', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 0
+            ? entry
+            : parts[0] + string.Concat(parts.Skip(1).Select(static part => char.ToUpperInvariant(part[0]) + part[1..]));
     }
 
     /// <summary>
