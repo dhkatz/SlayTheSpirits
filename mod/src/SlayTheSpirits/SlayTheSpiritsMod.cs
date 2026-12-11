@@ -6,6 +6,7 @@ using SlayTheSpirits.Cards;
 using SlayTheSpirits.Events;
 using SlayTheSpirits.Game;
 using SlayTheSpirits.Penalties;
+using SlayTheSpirits.Powers;
 using SlayTheSpirits.Potions;
 using SlayTheSpirits.Presentation;
 using SlayTheSpirits.Relics;
@@ -119,7 +120,7 @@ public sealed class SlayTheSpiritsMod : SpireMod
 
         // Tavern runes for ARAM: Mayhem, only if it's installed: its act-start rune choice offers them in multiplayer
         // runs with the drinking game and Tavern runes on. Generic ones say "Tavern"; character ones keep the
-        // character's label, and are only offered to that character.
+        // character's label, and are only offered to that character. The enemy ones follow the same switch.
         context.Hextech
             .SetSectionTitle(SpiritsRune.SectionTitleKey)
             .AddRune<SpiritsChaser>(HextechRarity.Silver, "SURVIVAL", poolLabel: SpiritsRune.PoolLabelKey, isAvailable: SpiritsRune.IsOffered)
@@ -135,7 +136,12 @@ public sealed class SlayTheSpiritsMod : SpireMod
             .AddRune<SpiritsSpikedDrink>(HextechRarity.Gold, "POISON", HextechCharacter.Silent, isAvailable: SpiritsRune.IsOfferedTo<Silent>)
             .AddRune<SpiritsEnergyDrink>(HextechRarity.Gold, "ORB", HextechCharacter.Defect, isAvailable: SpiritsRune.IsOfferedTo<Defect>)
             .AddRune<SpiritsRoyalToast>(HextechRarity.Gold, "STARLIGHT", HextechCharacter.Regent, isAvailable: SpiritsRune.IsOfferedTo<Regent>)
-            .AddRune<SpiritsBottledSpirits>(HextechRarity.Gold, "SUMMON", HextechCharacter.Necrobinder, isAvailable: SpiritsRune.IsOfferedTo<Necrobinder>);
+            .AddRune<SpiritsBottledSpirits>(HextechRarity.Gold, "SUMMON", HextechCharacter.Necrobinder, isAvailable: SpiritsRune.IsOfferedTo<Necrobinder>)
+            // Enemy Tavern runes (ARAM 0.10.2+): every enemy gets the power each combat, at the act's amount.
+            .AddEnemyHex<SpiritsVelvetRope, SpiritsVelvetRopePower>(HextechRarity.Silver, 3, 5, 7, isAvailable: SpiritsRune.IsOffered)
+            .AddEnemyHex<SpiritsOneForTheFallen, SpiritsOneForTheFallenPower>(HextechRarity.Silver, 1, 1, 2, isAvailable: SpiritsRune.IsOffered)
+            .AddEnemyHex<SpiritsDutchCourage, SpiritsDutchCouragePower>(HextechRarity.Gold, 1, 1, 2, isAvailable: SpiritsRune.IsOffered)
+            .AddEnemyHex<SpiritsMeanDrunk, SpiritsMeanDrunkPower>(HextechRarity.Prismatic, 1, 1, 2, isAvailable: SpiritsRune.IsOffered);
     }
 
     protected override void OnGameReady(ModContext context)

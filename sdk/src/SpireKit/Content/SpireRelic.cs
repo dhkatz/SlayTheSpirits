@@ -22,8 +22,11 @@ namespace SpireKit.Content;
 /// </remarks>
 public abstract class SpireRelic : RelicModel
 {
-    /// <summary><c>res://&lt;ModId&gt;/images/relics/&lt;entry&gt;.png</c>.</summary>
-    public string CustomIconPath => ModArt.PathFor("relics", Id);
+    /// <summary>
+    /// <c>res://&lt;ModId&gt;/images/relics/&lt;entry&gt;.png</c> unless overridden (ARAM: Mayhem runes use
+    /// <see cref="Compat.HextechRuneRegistry.IconPath"/>, the name ARAM looks for).
+    /// </summary>
+    public virtual string CustomIconPath => ModArt.PathFor("relics", Id);
 }
 
 /// <summary>Serves <see cref="SpireRelic"/> art. The game loads relic icons from its own atlases through non-virtual getters.</summary>
