@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/dhkatz/SlayTheSpirits/compare/v0.2.1...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* enemy Tavern runes for ARAM: Mayhem ([#22](https://github.com/dhkatz/SlayTheSpirits/issues/22)) ([17314fa](https://github.com/dhkatz/SlayTheSpirits/commit/17314fac913a7d29721cee020363d210b4b660f4))
+* Tavern runes for ARAM: Mayhem, when it's installed ([#20](https://github.com/dhkatz/SlayTheSpirits/issues/20)) ([3deb11f](https://github.com/dhkatz/SlayTheSpirits/commit/3deb11f1c8189602a8ba0b80d633844dee6372d0))
+
+
+### Bug Fixes
+
+* Beer Goggles works, drinks aren't card plays, and other review fixes ([#23](https://github.com/dhkatz/SlayTheSpirits/issues/23)) ([f77c8d4](https://github.com/dhkatz/SlayTheSpirits/commit/f77c8d45c2b838c75f379482dff2e0f96cb273d6))
+* Tavern curses can't be upgraded, and Pour One Out counts Osty ([#24](https://github.com/dhkatz/SlayTheSpirits/issues/24)) ([1b2f491](https://github.com/dhkatz/SlayTheSpirits/commit/1b2f4913e8d9133cb5f49f70f4c4610908b58c37))
+
 ## [0.2.1](https://github.com/dhkatz/SlayTheSpirits/compare/v0.2.0...v0.2.1) (2026-11-19)
 
 
