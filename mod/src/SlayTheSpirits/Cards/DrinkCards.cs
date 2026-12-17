@@ -38,6 +38,9 @@ public abstract class SpiritsDrinkCard(PenaltyKind kind) : SpiritsCard(-1, CardT
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
+    // Like the game's own status cards (Burn, Dazed, Wound…).
+    public override int MaxUpgradeLevel => 0;
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new StringVar(DrinkVar, PenaltyLabels.Defaults[Kind].Singular),
