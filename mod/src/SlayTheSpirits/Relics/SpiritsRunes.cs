@@ -123,15 +123,17 @@ public sealed class SpiritsSocialDrinker : SpiritsRune
 {
     public const int Cards = 2;
 
-    private bool _drewThisTurn;
+    // Spent until your first turn's hand draw: drinks as combat starts (boss, elite, King's Cup) would otherwise draw
+    // before the opening hand. The turn starts before the hand draw, so drinks drawn in it count for this turn.
+    private bool _drewThisTurn = true;
 
-    public override Task BeforeCombatStart()
+    public override Task AfterCombatEnd(CombatRoom room)
     {
-        _drewThisTurn = false;
+        _drewThisTurn = true;
         return Task.CompletedTask;
     }
 
-    public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+    public override Task BeforeHandDraw(Player player, PlayerChoiceContext choiceContext, ICombatState combatState)
     {
         if (player == Owner)
         {
@@ -236,7 +238,9 @@ public sealed class SpiritsPartyAnimal : SpiritsRune
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.ForEnergy(this)];
 
-    public override Task BeforeCombatStart()
+    // Cleared as a combat ends rather than as the next starts: drinks as combat starts come before relics hear
+    // BeforeCombatStart, and they count toward your first turn.
+    public override Task AfterCombatEnd(CombatRoom room)
     {
         _teammateDrank = false;
         return Task.CompletedTask;

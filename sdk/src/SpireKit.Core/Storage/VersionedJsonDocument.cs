@@ -162,7 +162,8 @@ public sealed class VersionedJsonDocument<T>
 
             return new(value, migrated ? DecodeStatus.Migrated : DecodeStatus.Ok);
         }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or NotSupportedException)
+        // ArgumentException: a type's constructor turned a value down (out of range, say), which is bad data like any other.
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or NotSupportedException or ArgumentException)
         {
             return new(fallback(), DecodeStatus.Invalid, ex.Message);
         }

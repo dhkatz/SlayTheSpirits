@@ -46,10 +46,14 @@ internal sealed class DrinkGame
     }
 
     /// <summary>The current run's tally, for tooltips and the Bar Tab. Null outside a run.</summary>
-    public RunTally? Tally => _engine?.State.Tally;
+    /// <remarks>
+    /// A continued run keeps its saved state aside until the engine is first needed (the first drink or combat), but
+    /// relics read Tipsy as the room is entered, before that: they see the saved tally too.
+    /// </remarks>
+    public RunTally? Tally => (_engine?.State ?? _restored)?.Tally;
 
     /// <summary>A player's Tipsy this run (0 outside a run).</summary>
-    public int TipsyOf(PlayerId player) => _engine?.TipsyOf(player) ?? 0;
+    public int TipsyOf(PlayerId player) => Tally?.TipsyOf(player) ?? 0;
 
     /// <summary>A player's Tipsy this run (0 outside a run).</summary>
     public int TipsyOf(Player player) => TipsyOf(GameTriggers.Id(player));

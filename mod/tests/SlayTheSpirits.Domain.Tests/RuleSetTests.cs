@@ -110,6 +110,18 @@ public sealed class RuleSetTests
     }
 
     [Fact]
+    public void A_drink_count_out_of_range_is_rejected_not_thrown()
+    {
+        var json = RuleSetCodec.ToJson(Presets.Standard);
+        var count = new System.Text.RegularExpressions.Regex("(\"count\"\\s*:\\s*)\\d+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        Assert.Matches(count, json);
+
+        var result = RuleSetCodec.FromJson(count.Replace(json, "${1}0", 1));
+
+        Assert.Equal(DecodeStatus.Invalid, result.Status);
+    }
+
+    [Fact]
     public void Labels_fall_back_to_defaults()
     {
         Assert.Equal("3 Shots", PenaltyLabels.Describe(Presets.Standard, new Penalty(PenaltyKind.Shot, 3)));

@@ -26,6 +26,7 @@ public interface IPenaltyPolicy
 /// <item>The first penalty of their turn goes to a random other player (Dine and Dash).</item>
 /// <item>Their next penalty goes to a random other player (Slip Away).</item>
 /// </list>
+/// Water isn't a penalty worth passing on: everyone's hydration break at a rest site shouldn't use any of them up.
 /// </summary>
 public sealed class RedirectPolicy : IPenaltyPolicy
 {
@@ -33,7 +34,7 @@ public sealed class RedirectPolicy : IPenaltyPolicy
     {
         var state = context.State;
         var player = assignment.Player.Value;
-        if (assignment.OriginalPlayer is not null)
+        if (assignment.OriginalPlayer is not null || !assignment.Penalty.IsAlcoholic)
         {
             return [assignment];
         }

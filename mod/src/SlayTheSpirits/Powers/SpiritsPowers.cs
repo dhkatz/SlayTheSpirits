@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -155,14 +156,17 @@ public sealed class SpiritsHappyHourPower : SpirePower, ISpiritsDrinkListener
     }
 }
 
-/// <summary>Dine and Dash: at the start of each of its owner's turns, their first penalty goes to a random teammate.</summary>
+/// <summary>
+/// Dine and Dash: at the start of each of its owner's turns, their first penalty goes to a random teammate. Armed
+/// before the hand draw, so a drink drawn in the new hand is the turn's first.
+/// </summary>
 public sealed class SpiritsDineAndDashPower : SpirePower
 {
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Single;
 
-    public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+    public override Task BeforeHandDraw(Player player, PlayerChoiceContext choiceContext, ICombatState combatState)
     {
         if (player.Creature == Owner)
         {

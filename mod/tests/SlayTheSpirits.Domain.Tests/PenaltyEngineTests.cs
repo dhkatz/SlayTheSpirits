@@ -185,6 +185,23 @@ public sealed class PenaltyEngineTests
     }
 
     [Fact]
+    public void Water_is_never_passed_on_and_uses_up_no_redirects()
+    {
+        var engine = NewEngine();
+        engine.AddRedirects(Alice);
+        engine.ArmTurnRedirect(Alice);
+        engine.AddTakeover(Bob, Cara);
+
+        var water = engine.Handle(new TriggerOccurrence(BuiltInTriggers.RestSiteEntered.Id), Four);
+
+        Assert.All(water, a => Assert.Null(a.OriginalPlayer));
+        Assert.Equal(Cara, engine.Handle(Request(PenaltyKind.Sip, TargetKind.Subject, Bob), Four).Single().Player);
+        Assert.NotEqual(Alice, engine.Handle(Request(PenaltyKind.Sip, TargetKind.Subject, Alice), Four).Single().Player);
+        Assert.NotEqual(Alice, engine.Handle(Request(PenaltyKind.Sip, TargetKind.Subject, Alice), Four).Single().Player);
+        Assert.Equal(Alice, engine.Handle(Request(PenaltyKind.Sip, TargetKind.Subject, Alice), Four).Single().Player);
+    }
+
+    [Fact]
     public void Takeovers_survive_a_save()
     {
         var engine = NewEngine();
