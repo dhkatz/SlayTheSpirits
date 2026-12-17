@@ -39,6 +39,9 @@ public abstract class SpiritsCurse() : SpiritsCard(-1, CardType.Curse, CardRarit
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Unplayable];
 
+    // Like the game's own curses: a smith, Armaments and the like never offer them.
+    public override int MaxUpgradeLevel => 0;
+
     public sealed override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
     {
         if (card == this)

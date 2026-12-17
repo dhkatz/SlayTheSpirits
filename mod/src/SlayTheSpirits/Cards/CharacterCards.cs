@@ -103,14 +103,21 @@ public sealed class SpiritsRoyalDecree() : SpiritsCard(1, CardType.Skill, CardRa
     protected override void OnUpgrade() => DynamicVars.Stars.UpgradeValueBy(1m);
 }
 
-/// <summary>Necrobinder. 0: Only playable if a teammate has died. Summon 6 (9). Everyone Sips.</summary>
+/// <summary>
+/// Necrobinder. 0: Only playable while an ally is dead: a teammate, or any Osty (yours too). Summon 6 (9). Everyone
+/// Sips.
+/// </summary>
+/// <remarks>
+/// A dead Osty stays on the Allies side (DieForYouPower keeps it in combat), so it counts until it's summoned again,
+/// which this card does for your own. Dead players stay there for the rest of the combat.
+/// </remarks>
 public sealed class SpiritsPourOneOut() : SpiritsCard(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self), ISpiritsCharacterCard
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SummonVar(6m)];
 
     protected override IEnumerable<PenaltyKind> PenaltyKeywords => [PenaltyKind.Sip];
 
-    protected override bool IsPlayable => IsMutable && CombatState?.PlayerCreatures.Any(c => c != Owner.Creature && c.IsDead) == true;
+    protected override bool IsPlayable => IsMutable && CombatState?.Allies.Any(c => c != Owner.Creature && c.IsDead) == true;
 
     protected override bool ShouldGlowGoldInternal => IsPlayable;
 

@@ -54,7 +54,7 @@
   "SPIRITS_ROYAL_DECREE.title": "Royal Decree",
   "SPIRITS_ROYAL_DECREE.description": "Gain {Stars:diff()} [gold]Stars[/gold].\nChoose a teammate. They take a [gold]Sip[/gold].",
   "SPIRITS_POUR_ONE_OUT.title": "Pour One Out",
-  "SPIRITS_POUR_ONE_OUT.description": "Can only be played if a teammate has died.\n[gold]Summon[/gold] {Summon:diff()}.\n[gold]Everyone[/gold] takes a [gold]Sip[/gold].",
+  "SPIRITS_POUR_ONE_OUT.description": "Can only be played while a teammate or Osty is dead.\n[gold]Summon[/gold] {Summon:diff()}.\n[gold]Everyone[/gold] takes a [gold]Sip[/gold].",
   "SPIRITS_DRINKING_SONG.title": "Drinking Song",
   "SPIRITS_DRINKING_SONG.description": "ALL players gain {Block:diff()} Block.\n[gold]Everyone[/gold] takes a [gold]Sip[/gold].",
   "SPIRITS_BAR_FIGHT.title": "Bar Fight",
