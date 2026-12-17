@@ -1,11 +1,9 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.ValueProps;
 using SlayTheSpirits.Penalties;
 
 namespace SlayTheSpirits.Cards;
@@ -92,9 +90,14 @@ public sealed class SpiritsHiccups : SpiritsCurse
 
     protected override IEnumerable<PenaltyKind> PenaltyKeywords => [PenaltyKind.Sip];
 
-    protected override Task WhenDrawnAsync(PlayerChoiceContext choiceContext)
+    // Counts from when it reaches your hand, however it got there (drawn, or fetched from another pile).
+    public override Task AfterCardChangedPiles(CardModel card, PileType oldPileType, AbstractModel? clonedBy)
     {
-        _played = 0;
+        if (card == this && InHand)
+        {
+            _played = 0;
+        }
+
         return Task.CompletedTask;
     }
 
@@ -153,25 +156,15 @@ public sealed class SpiritsHangover : SpiritsCurse, ISpiritsMajorCurse
 
 /// <summary>Major. When drawn, take a Sip. While in your hand, your attacks hit random enemies.</summary>
 /// <remarks>
-/// The game only asks for the damage target while dealing damage (never for previews), and every peer deals the same
-/// damage in the same order, so drawing from the combat targets RNG here stays in lockstep.
+/// The retargeting is <see cref="BeerGogglesRetargetPatch"/>: the play's target is swapped as it starts. (The game's
+/// damage-target hooks redirect damage to an absorber, like Wuppy, rather than choosing who's hit, and they also run
+/// for previews.)
 /// </remarks>
 public sealed class SpiritsBeerGoggles : SpiritsCurse, ISpiritsMajorCurse
 {
     protected override IEnumerable<PenaltyKind> PenaltyKeywords => [PenaltyKind.Sip];
 
     protected override Task WhenDrawnAsync(PlayerChoiceContext choiceContext) => GiveSipsAsync(choiceContext, Owner);
-
-    public override Creature? ModifyPreBlockDamageTarget(Creature originalTarget, Creature? target, decimal amount, ValueProp props, Creature? dealer)
-    {
-        if (target is null || !InHand || dealer != Owner.Creature || !props.HasFlag(ValueProp.Move) || target.IsPlayer)
-        {
-            return target;
-        }
-
-        var enemies = CombatState!.HittableEnemies.ToList();
-        return enemies.Count > 1 ? Owner.RunState.Rng.CombatTargets.NextItem(enemies) ?? target : target;
-    }
 }
 
 /// <summary>Major. When drawn, take a Sip and Exhaust a random card in your hand.</summary>

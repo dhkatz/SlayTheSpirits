@@ -161,7 +161,15 @@ const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/
  */
 function render(model, text, values = {}, upgraded = {}, mode = 'base', self = null) {
 	if (text === undefined) return fail(model, 'missing localization text') ?? '';
-	let html = escape(text).replace(/\{(\w+)(?::(\w+)\(\))?\}/g, (whole, name, format) => {
+	// {Cards:plural:card|cards}: the singular only when every number shown for the var is 1.
+	let html = escape(text).replace(/\{(\w+):plural:([^|{}]*)\|([^{}]*)\}/g, (whole, name, one, many) => {
+		if (!(name in values)) return fail(model, `text uses {${name}} but the model has no such var`) ?? whole;
+		const base = values[name];
+		const after = base + (upgraded[name] ?? 0);
+		const shown = mode === 'base' ? [base] : mode === 'upgraded' ? [after] : [base, after];
+		return shown.every((n) => n === 1) ? one : many;
+	});
+	html = html.replace(/\{(\w+)(?::(\w+)\(\))?\}/g, (whole, name, format) => {
 		if (!(name in values)) return fail(model, `text uses {${name}} but the model has no such var`) ?? whole;
 		const base = values[name];
 		const by = upgraded[name] ?? 0;
