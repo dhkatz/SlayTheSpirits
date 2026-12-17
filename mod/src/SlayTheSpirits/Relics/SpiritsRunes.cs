@@ -9,11 +9,13 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Orbs;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using SlayTheSpirits.Engine;
 using SlayTheSpirits.Game;
 using SlayTheSpirits.Penalties;
 using SlayTheSpirits.Rules;
+using SpireKit.Compat;
 
 namespace SlayTheSpirits.Relics;
 
@@ -25,7 +27,7 @@ namespace SlayTheSpirits.Relics;
 /// <para>
 /// Starter rarity, which ARAM requires: no other relic source draws Starter relics at random, so only ARAM's own rune
 /// choice hands them out. Like other Tavern content they're for multiplayer runs with the drinking game on, and the
-/// host's <see cref="ContentToggles.HextechRunes"/> switch (<see cref="IsOffered"/>, which ARAM asks on every peer).
+/// host's <see cref="ContentToggles.HextechRunes"/> switch (<see cref="IsOffered(Player)"/>, which ARAM asks on every peer).
 /// </para>
 /// <para>
 /// Like any Tavern relic, they hear every delivered drink through <see cref="SpiritsRelic.AfterDrinkAsync"/>, in lockstep.
@@ -42,6 +44,9 @@ public abstract class SpiritsRune : SpiritsRelic
 
     public sealed override RelicRarity Rarity => RelicRarity.Starter;
 
+    /// <summary>The file name ARAM looks for (<c>spiritsChaser.png</c>), so both games' screens show the same art.</summary>
+    public sealed override string CustomIconPath => HextechRuneRegistry.IconPath(Id);
+
     /// <summary>The owner is alive in a combat that's going on.</summary>
     protected bool OwnerFighting => InCombat && Owner.Creature is { IsAlive: true, CombatState: not null };
 
@@ -49,11 +54,17 @@ public abstract class SpiritsRune : SpiritsRelic
     /// Whether ARAM may offer Tavern runes to <paramref name="player"/>: a multiplayer run under host rules with the
     /// drinking game and Tavern runes on. Reads only synced state, so every peer agrees.
     /// </summary>
-    public static bool IsOffered(Player player) =>
-        player.RunState.Players.Count > 1
+    public static bool IsOffered(Player player) => IsOffered(player.RunState);
+
+    /// <summary>
+    /// Whether ARAM may hand out Tavern runes, or roll enemy ones, in <paramref name="run"/>: the rule behind
+    /// <see cref="IsOffered(Player)"/>.
+    /// </summary>
+    public static bool IsOffered(IRunState run) =>
+        run.Players.Count > 1
         && SlayTheSpiritsMod.Instance?.Rules.Effective is { Enabled: true, Content.HextechRunes: true };
 
-    /// <summary><see cref="IsOffered"/>, for a <typeparamref name="TCharacter"/> player only.</summary>
+    /// <summary><see cref="IsOffered(Player)"/>, for a <typeparamref name="TCharacter"/> player only.</summary>
     public static bool IsOfferedTo<TCharacter>(Player player)
         where TCharacter : CharacterModel => player.Character is TCharacter && IsOffered(player);
 

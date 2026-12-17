@@ -68,7 +68,8 @@ reference into the mod DLL with ILRepack. Consequences:
 | Relic and potion icons come from the game's atlases through non-virtual getters (`RelicModel.Icon`/`IconOutline`/`BigIcon`, `PotionModel.Image`/`Outline`/`LargeImage`); the scenes scale whatever texture they get | SDK patches serve one raw PNG per relic or potion, with a generated outline |
 | The relic grab bag only holds Common/Uncommon/Rare/Shop relics; nothing draws from `EventRelicPool` at random | Event-rarity mod relics drop only where mod code hands them out |
 | Every random potion source reads `PotionPoolModel.GetUnlockedPotions` (the shared pool doesn't override it) | One postfix implements per-run potion toggles (`SetPotionFilter`) |
-| ARAM: Mayhem (`HextechRunes`) has a public soft-dependency API (`HextechRunes.HextechRunesInterop`, API version 2) for player runes only; its enemy hexes are internal | `HextechRuneRegistry` adds runes by reflection; there are no enemy Tavern runes until ARAM offers a way |
+| ARAM: Mayhem (`HextechRunes`) has a public soft-dependency API (`HextechRunes.HextechRunesInterop`): player runes since API 1, enemy hexes (`RegisterEnemyHex`, a display relic plus a power) since API 3 (0.10.2) | `HextechRuneRegistry` adds both by reflection; with an older ARAM the enemy runes are left out and the rest still registers |
+| ARAM looks for a rune's or enemy hex's icon at `images/relics/<entry in lowerCamel>.png` (`spiritsKingsCup.png`), and its enemy hex text at `<stem>.enemyDescription` | Rune relics override `SpireRelic.CustomIconPath` with `HextechRuneRegistry.IconPath`, so both games read the same file |
 | ARAM's real assembly is `HextechRunes` (its 44 KB `HextechRunes.dll` is `HextechRunes.Loader`, which loads a per-version DLL) and its registration window stays open until the shared relic pool is first used | Runes register the moment that assembly loads, whichever mod initializes first |
 | A loaded multiplayer save reaches clients as a `SerializableRun` packet; mid-run rejoin isn't supported | `RunData` appends its bundle to that packet, so clients have it before the run starts |
 | Peers must match gameplay mods exactly (`id-version`) | Rule sync can assume both sides run the same code |
@@ -164,7 +165,15 @@ character's label (Bar Brawler, Spiked Drink, Energy Drink, Royal Toast, Bottled
 game and `ContentToggles.HextechRunes` on (the Settings row only shows when ARAM is installed). A character pool only
 weights and labels a rune in ARAM, so the filter checks the character. They're Tavern relics underneath, so they hear
 every drink through `AfterDrinkAsync`; King's Cup hands out its Sips in `BeforeCombatStartLate`, after Tipsy is
-restored. ARAM has no API for enemy hexes yet, so there are no enemy runes.
+restored.
+
+**Enemy Tavern runes** (`SpiritsEnemyRune`, `Relics/SpiritsEnemyRunes.cs`; powers in `Powers/SpiritsEnemyRunePowers.cs`):
+enemy hexes for ARAM 0.10.2+, registered with `context.Hextech.AddEnemyHex<TDisplay, TPower>`. The relic is only what
+ARAM shows; once one is rolled, ARAM gives every enemy the power each combat, with that act's amount (Velvet Rope 3/5/7
+Block per drink, One for the Fallen 1/1/2 Sips on death, Dutch Courage 1/1/2 Strength per drink, Mean Drunk 1/1/2 Sips
+per attack that gets through). ARAM asks `SpiritsRune.IsOffered(IRunState)`, the same rule as the player runes. Enemy
+powers hear drinks because `DrinkListeners` tells living enemies after the players (`mine` is always false for them);
+the Sips they hand out go through `DrinkGame.PenalizeAsync` like any other drink.
 
 `PenaltyEngine.Handle`: rule lookup (`RuleResolver`) → targets (`TargetResolver`, seeded RNG) → policies
 (`RedirectPolicy` → `ImmunityPolicy` → `CapPolicy`) → Tipsy (`TipsyWeights`, configurable per kind) →

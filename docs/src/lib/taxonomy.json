@@ -102,6 +102,11 @@
 			"key": "runes",
 			"name": "Tavern rune",
 			"found": "Only with the [ARAM: Mayhem](https://steamcommunity.com/sharedfiles/filedetails/?id=3747501308) mod installed: its rune choice at the start of each act can offer it, in multiplayer runs while **Tavern Runes** is on."
+		},
+		"HextechEnemyRunes": {
+			"key": "enemy-runes",
+			"name": "Enemy Tavern rune",
+			"found": "Only with the [ARAM: Mayhem](https://steamcommunity.com/sharedfiles/filedetails/?id=3747501308) mod (0.10.2 or later) installed: it can give the enemies this for the act, in multiplayer runs while **Tavern Runes** is on. Every enemy gets it in each combat; the numbers are for acts 1/2/3."
 		}
 	},
 	"potionPools": {

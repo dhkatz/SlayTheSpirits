@@ -58,5 +58,21 @@
   "SPIRITS_ROYAL_TOAST.flavor": "To the crown! The crown thanks you.",
   "SPIRITS_BOTTLED_SPIRITS.title": "Bottled Spirits",
   "SPIRITS_BOTTLED_SPIRITS.description": "Whenever you drink during combat, [gold]Summon[/gold] [blue]3[/blue].",
-  "SPIRITS_BOTTLED_SPIRITS.flavor": "Something in the bottle drinks back."
+  "SPIRITS_BOTTLED_SPIRITS.flavor": "Something in the bottle drinks back.",
+  "SPIRITS_VELVET_ROPE.title": "Velvet Rope",
+  "SPIRITS_VELVET_ROPE.description": "Whenever a player drinks during combat, enemies gain [blue]3[/blue]/[blue]5[/blue]/[blue]7[/blue] [gold]Block[/gold].",
+  "SPIRITS_VELVET_ROPE.flavor": "Nobody gets past the rope. Nobody gets past the rope sober.",
+  "spiritsVelvetRope.enemyDescription": "Whenever a player drinks during combat, enemies gain [blue]3[/blue]/[blue]5[/blue]/[blue]7[/blue] [gold]Block[/gold].",
+  "SPIRITS_ONE_FOR_THE_FALLEN.title": "One for the Fallen",
+  "SPIRITS_ONE_FOR_THE_FALLEN.description": "Whenever an enemy dies, a random player takes [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] [gold]Sip(s)[/gold].",
+  "SPIRITS_ONE_FOR_THE_FALLEN.flavor": "Drink one for him. He'd have wanted that.",
+  "spiritsOneForTheFallen.enemyDescription": "Whenever an enemy dies, a random player takes [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] [gold]Sip(s)[/gold].",
+  "SPIRITS_DUTCH_COURAGE.title": "Dutch Courage",
+  "SPIRITS_DUTCH_COURAGE.description": "Whenever a player drinks during combat, enemies gain [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] [gold]Strength[/gold].",
+  "SPIRITS_DUTCH_COURAGE.flavor": "Every round you buy, they get a little braver.",
+  "spiritsDutchCourage.enemyDescription": "Whenever a player drinks during combat, enemies gain [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] [gold]Strength[/gold].",
+  "SPIRITS_MEAN_DRUNK.title": "Mean Drunk",
+  "SPIRITS_MEAN_DRUNK.description": "Whenever an enemy's attack deals unblocked damage to a player, that player takes [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] [gold]Sip(s)[/gold].",
+  "SPIRITS_MEAN_DRUNK.flavor": "Swings first, apologizes never.",
+  "spiritsMeanDrunk.enemyDescription": "Whenever an enemy's attack deals unblocked damage to a player, that player takes [blue]1[/blue]/[blue]1[/blue]/[blue]2[/blue] [gold]Sip(s)[/gold]."
 }
