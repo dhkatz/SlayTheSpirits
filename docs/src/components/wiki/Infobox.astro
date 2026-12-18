@@ -1,7 +1,9 @@
 ---
-// An entry's infobox, like a wiki's: its name and what it is, its picture, then its facts.
+// An entry's infobox, like a wiki's: its name and what it is, its picture, then its facts (and the integration it
+// belongs to, if it needs another mod).
 import EntryArt from './EntryArt.astro';
-import { kinds, type Entry, type Kind, type KindKey } from '../../lib/wiki';
+import { integration } from '../../lib/data';
+import { integrationLink, kinds, type Entry, type Fact, type Kind, type KindKey } from '../../lib/wiki';
 
 interface Props {
 	kind: KindKey;
@@ -10,7 +12,10 @@ interface Props {
 
 const { item } = Astro.props;
 const kind = kinds[Astro.props.kind] as unknown as Kind<Entry>;
-const facts = kind.facts(item).filter((fact) => fact.value);
+const integrationFact: Fact[] = item.integration
+	? [{ label: 'Integration', value: integration(item.integration).name, html: integrationLink(item.integration) }]
+	: [];
+const facts = [...kind.facts(item), ...integrationFact].filter((fact) => fact.value);
 ---
 
 <aside class="sts-infobox not-content" aria-label={`${item.title} facts`}>

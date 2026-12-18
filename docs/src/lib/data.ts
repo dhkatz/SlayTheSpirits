@@ -14,6 +14,7 @@ export type GameEvent = (typeof content.events)[number];
 export type Term = (typeof content.glossary)[number];
 export type Character = (typeof content.characters)[number];
 export type Preset = (typeof rules.presets)[number];
+export type Integration = (typeof content.integrations)[number];
 
 /** Inline references and keyword links, for this site's base path (see src/lib/refs.mjs). */
 export const refs = createRefs(content, import.meta.env.BASE_URL);
@@ -55,3 +56,14 @@ export function term(slug: string): Term {
 
 /** The drinks, lightest first. */
 export const drinks = content.glossary.filter((entry) => entry.kind === 'drink');
+
+// --- Integrations ---------------------------------------------------------------------------------------------------
+
+const integrationsByKey = new Map(content.integrations.map((entry) => [entry.key, entry]));
+
+/** An integration (another mod Slay the Spirits adds content for) by its key ("aram-mayhem"). */
+export function integration(key: string): Integration {
+	const found = integrationsByKey.get(key);
+	if (!found) throw new Error(`No integration "${key}" (see integrations in src/lib/taxonomy.json)`);
+	return found;
+}

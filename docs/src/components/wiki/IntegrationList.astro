@@ -1,0 +1,52 @@
+---
+// The integrations overview: one panel per integration, with what it adds as pictures and names, like the wiki's
+// front page.
+import CardFace from './CardFace.astro';
+import ItemIcon from './ItemIcon.astro';
+import { content, href, refs, type Card } from '../../lib/data';
+import { integrationContent, type Entry } from '../../lib/wiki';
+
+type Pictured = Entry & { image?: string | null; icon?: string | null; rarity?: string };
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+---
+
+<div class="sts-wiki-page sts-hub not-content">
+	{
+		content.integrations.map((info) => {
+			const groups = integrationContent(info.key);
+			const count = groups.reduce((sum, group) => sum + group.items.length, 0);
+			return (
+				<section class="sts-hub__panel">
+					<header>
+						<h2>
+							<a href={href(info.page)}>{info.name}</a>
+						</h2>
+						<span class="sts-hub__count">{count}</span>
+					</header>
+					<p>{info.blurb}</p>
+					<div class="sts-hub__preview">
+						{groups
+							.flatMap(({ kind, items }) => items.slice(0, 3).map((item) => ({ kind, item: item as Pictured })))
+							.slice(0, 6)
+							.map(({ kind, item }) => (
+								<a href={href(`wiki/${kind.key}/${item.slug}/`)} data-tip={`${kind.key}/${item.slug}`} aria-label={item.title}>
+									{kind.key === 'cards' ? (
+										<CardFace card={item as unknown as Card} />
+									) : (
+										<ItemIcon image={item.image ?? item.icon ?? null} title={item.title} rarity={item.rarity} />
+									)}
+								</a>
+							))}
+					</div>
+					<p>{groups.map(({ kind, items }) => plural(items.length, kind.singular, kind.plural)).join(', ')}:</p>
+					<ul role="list">
+						{groups.flatMap(({ kind, items }) => items.map((item) => <li set:html={refs.ref(kind.ref, item.slug)} />))}
+					</ul>
+					<a class="sts-hub__more" href={href(info.page)}>
+						More about {info.name}
+					</a>
+				</section>
+			);
+		})
+	}
+</div>

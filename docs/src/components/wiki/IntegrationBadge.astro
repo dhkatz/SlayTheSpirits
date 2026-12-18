@@ -1,0 +1,26 @@
+---
+// Marks an entry that needs another mod: its integration's name, linked to the integration's page. Inside something
+// that is already a link (a compendium tile), pass link={false}.
+import { href, integration as integrationInfo } from '../../lib/data';
+
+interface Props {
+	integration: string;
+	link?: boolean;
+}
+
+const { link = true } = Astro.props;
+const info = integrationInfo(Astro.props.integration);
+const title = `Needs the ${info.name} mod`;
+---
+
+{
+	link ? (
+		<a class="sts-badge" href={href(info.page)} title={title}>
+			{info.name}
+		</a>
+	) : (
+		<span class="sts-badge" title={title}>
+			{info.name}
+		</span>
+	)
+}

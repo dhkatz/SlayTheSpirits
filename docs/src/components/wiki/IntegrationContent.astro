@@ -1,0 +1,25 @@
+---
+// Everything an integration adds, one compendium per kind (cards, relics, keywords...), for its page under
+// src/content/docs/integrations/. Kinds it adds nothing to are left out, so a new integration's page needs only this.
+import WikiCompendium from './WikiCompendium.astro';
+import { integrationContent } from '../../lib/wiki';
+
+interface Props {
+	integration: string;
+}
+
+const { integration } = Astro.props;
+const groups = integrationContent(integration);
+const heading = (plural: string) => plural.charAt(0).toUpperCase() + plural.slice(1);
+---
+
+<div class="sts-integration">
+	{
+		groups.map(({ kind }) => (
+			<>
+				<h2 id={kind.key}>{heading(kind.plural)}</h2>
+				<WikiCompendium kind={kind.key} integration={integration} id={kind.key} />
+			</>
+		))
+	}
+</div>
