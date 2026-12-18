@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/dhkatz/SlayTheSpirits/compare/v0.3.0...v0.3.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* Bar Fly no longer leaves an empty slot or a stuck card in your hand ([#25](https://github.com/dhkatz/SlayTheSpirits/issues/25)) ([8f14eb8](https://github.com/dhkatz/SlayTheSpirits/commit/8f14eb87a000e57240fab290b1aa19f71bd5ec39))
+
 ## [0.3.0](https://github.com/dhkatz/SlayTheSpirits/compare/v0.2.1...v0.3.0) (2026-12-17)
 
 
