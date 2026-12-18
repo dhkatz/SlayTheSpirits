@@ -1,4 +1,3 @@
-using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -6,7 +5,6 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Nodes.Rooms;
 using SlayTheSpirits.Engine;
 using SlayTheSpirits.Party;
 using SlayTheSpirits.Penalties;
@@ -59,28 +57,13 @@ public abstract class SpiritsDrinkCard(PenaltyKind kind) : SpiritsCard(-1, CardT
     /// <summary>The host's label for this drink, e.g. "Shot of pickle juice" under the Sober preset.</summary>
     public override string Title => PenaltyLabels.For(DrinkCards.Rules, Kind).Singular;
 
-    /// <remarks>
-    /// Waits for the draw to land first, like the game's own Void: played the moment it's drawn, the card leaves the
-    /// hand while the hand is still taking it in, which left an empty slot in the hand (or the card at the draw pile).
-    /// The wait is visual only (skipped in Instant mode); nothing else runs in the meantime, so every peer agrees.
-    /// </remarks>
     public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
     {
-        if (card != this)
-        {
-            return;
-        }
-
-        await Cmd.Wait(DrawSettleSeconds);
-        if (Pile?.Type == PileType.Hand)
+        if (card == this)
         {
             await CardCmd.AutoPlay(choiceContext, this, null);
         }
-
-        HandUi.PruneEmptySlots();
     }
-
-    private const float DrawSettleSeconds = 0.25f;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -152,30 +135,4 @@ internal static class DrinkCards
 
     public static Task PlayAsync(PlayerChoiceContext choiceContext, SpiritsDrinkCard card) =>
         CardCmd.AutoPlay(choiceContext, card, null);
-}
-
-/// <summary>The local player's hand on screen.</summary>
-internal static class HandUi
-{
-    /// <summary>
-    /// Drops hand slots whose card is no longer in the hand: a slot left behind by a card that moved on while the hand
-    /// was still laying it out shows as an invisible card that takes up room until the turn ends. Screen only: the
-    /// game state never sees these slots.
-    /// </summary>
-    public static void PruneEmptySlots()
-    {
-        if (NCombatRoom.Instance?.Ui?.Hand is not { } hand || !GodotObject.IsInstanceValid(hand))
-        {
-            return;
-        }
-
-        foreach (var holder in hand.ActiveHolders)
-        {
-            var node = holder.CardNode;
-            if (node is null || !GodotObject.IsInstanceValid(node) || node.Model?.Pile?.Type != PileType.Hand)
-            {
-                hand.RemoveCardHolder(holder);
-            }
-        }
-    }
 }

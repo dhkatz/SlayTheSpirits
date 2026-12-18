@@ -1,9 +1,11 @@
+using Godot;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using SlayTheSpirits.Penalties;
 
 namespace SlayTheSpirits.Cards;
@@ -127,7 +129,29 @@ public sealed class SpiritsBarFly : SpiritsCurse
         await GiveSipsAsync(choiceContext, Owner);
         if (Owner.RunState.Rng.CombatTargets.NextItem(Teammates()) is { } teammate)
         {
-            await CardPileCmd.GiveToAnotherPlayer(this, teammate, PileType.Draw, CardPilePosition.Random);
+            await GiveFromHandAsync(teammate);
+        }
+    }
+
+    /// <summary>
+    /// Flies this card from its owner's hand to <paramref name="teammate"/>'s draw pile.
+    /// </summary>
+    /// <remarks>
+    /// The game only gives away cards that are being played, so <see cref="CardPileCmd.GiveToAnotherPlayer"/> takes
+    /// the card's node to animate it but leaves its hand holder behind. That holder is an empty slot in the hand
+    /// until the turn ends, and when the node is reused for a card drawn later, the hand refuses that card as a
+    /// duplicate and it's left stuck by the draw pile. Removing the holder ourselves fixes both. It's visual only,
+    /// and only the owner's machine has a hand node for this card.
+    /// </remarks>
+    private async Task GiveFromHandAsync(Player teammate)
+    {
+        var hand = NCombatRoom.Instance?.Ui?.Hand;
+        var holder = hand?.GetCardHolder(this);
+        await CardPileCmd.GiveToAnotherPlayer(this, teammate, PileType.Draw, CardPilePosition.Random);
+        if (hand is not null && GodotObject.IsInstanceValid(hand)
+            && holder is not null && GodotObject.IsInstanceValid(holder) && holder.GetParent() is not null)
+        {
+            hand.RemoveCardHolder(holder);
         }
     }
 }
