@@ -7,6 +7,7 @@ import {
 	cardTypeOrder,
 	content,
 	href,
+	integration,
 	rank,
 	rarityOrder,
 	refs,
@@ -24,6 +25,8 @@ export interface Entry {
 	id: string;
 	slug: string;
 	title: string;
+	/** The integration it belongs to (another mod it needs, see src/lib/taxonomy.json), or null if it needs none. */
+	integration: string | null;
 	/** Where it's defined in the mod, if it's a class. */
 	source?: { path: string; line: number };
 	/** Its tooltips: keyword slugs, in the game's order. */
@@ -123,6 +126,15 @@ const rarityDimension = <T extends { rarity: string }>(): Dimension<T> => ({
 });
 
 const nameDimension = <T extends Entry>(): Dimension<T> => ({ key: 'name', label: 'Name', sort: (item) => item.title });
+
+/** Which integration an entry needs. Only shows on a compendium that has some of both. */
+const integrationDimension = <T extends Entry>(): Dimension<T> => ({
+	key: 'integration',
+	label: 'Integration',
+	facet: (item) => item.integration ?? 'none',
+	order: ['none', ...content.integrations.map((entry) => entry.key)],
+	display: (key) => (key === 'none' ? 'None' : integration(key).name),
+});
 
 // --- Cards ----------------------------------------------------------------------------------------------------------
 
@@ -231,6 +243,7 @@ export const cards: Kind<Card> = {
 		},
 		drinkDimension<Card>(),
 		{ key: 'keyword', label: 'Keyword', facet: (card) => card.keywords, order: [...taxonomy.cardKeywords.before, ...taxonomy.cardKeywords.after] },
+		integrationDimension<Card>(),
 		nameDimension<Card>(),
 	],
 };
@@ -258,7 +271,13 @@ export const relics: Kind<Relic> = {
 		{ label: 'Set', value: relic.poolName ?? '', href: href(relicsPage) },
 	],
 	group: (relic) => ({ title: `${relic.poolName} relics` }),
-	dimensions: [rarityDimension<Relic>(), drinkDimension<Relic>(), nameDimension<Relic>()],
+	dimensions: [
+		{ key: 'set', label: 'Set', facet: (relic) => relic.poolName, order: Object.values(taxonomy.relicPools).map((pool) => pool.name) },
+		rarityDimension<Relic>(),
+		drinkDimension<Relic>(),
+		integrationDimension<Relic>(),
+		nameDimension<Relic>(),
+	],
 };
 
 // --- Potions --------------------------------------------------------------------------------------------------------
@@ -296,6 +315,7 @@ export const potions: Kind<Potion> = {
 		rarityDimension<Potion>(),
 		drinkDimension<Potion>(),
 		{ key: 'target', label: 'Target', facet: (potion) => potion.target },
+		integrationDimension<Potion>(),
 		nameDimension<Potion>(),
 	],
 };
@@ -356,7 +376,7 @@ export const events: Kind<GameEvent> = {
 		},
 	],
 	group: (event) => ({ title: event.acts }),
-	dimensions: [drinkDimension<GameEvent>(), nameDimension<GameEvent>()],
+	dimensions: [drinkDimension<GameEvent>(), integrationDimension<GameEvent>(), nameDimension<GameEvent>()],
 };
 
 // --- Keywords -------------------------------------------------------------------------------------------------------
@@ -390,7 +410,11 @@ export const keywords: Kind<Term> = {
 		...(entry.kind === 'drink' ? [{ label: 'Tipsy', value: `+${entry.tipsy}`, html: `+${entry.tipsy} ${keyword('tipsy')}` }] : []),
 	],
 	group: (entry) => ({ title: `${termKind(entry)}s`, html: filtered(keywordsPage, 'type', entry.kind, `${termKind(entry)}s`) }),
-	dimensions: [{ key: 'type', label: 'Type', facet: (entry) => entry.kind, display: (kind) => termKinds[kind] ?? kind }, nameDimension<Term>()],
+	dimensions: [
+		{ key: 'type', label: 'Type', facet: (entry) => entry.kind, display: (kind) => termKinds[kind] ?? kind },
+		integrationDimension<Term>(),
+		nameDimension<Term>(),
+	],
 };
 
 // --- All kinds ------------------------------------------------------------------------------------------------------
@@ -425,4 +449,19 @@ export function grouped<T extends Entry>(kind: Kind<T>): { group: Group; items: 
 		groups.get(group.title)!.items.push(item);
 	}
 	return [...groups.values()];
+}
+
+// --- Integrations ---------------------------------------------------------------------------------------------------
+
+/** The overview of every integration. */
+export const integrationsPage = 'integrations/';
+
+/** A link to an integration's page. HTML. */
+export const integrationLink = (key: string) => link(integration(key).page, integration(key).name);
+
+/** What an integration adds, by kind (kinds with nothing are left out). */
+export function integrationContent(key: string): { kind: Kind<Entry>; items: Entry[] }[] {
+	return (Object.values(kinds) as unknown as Kind<Entry>[])
+		.map((kind) => ({ kind, items: kind.items.filter((item) => item.integration === key) }))
+		.filter((group) => group.items.length > 0);
 }

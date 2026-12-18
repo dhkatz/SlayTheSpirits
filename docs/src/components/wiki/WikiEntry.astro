@@ -3,6 +3,7 @@
 // sentence, how to get it, its keywords, what uses it, notes, source), its infobox on the right, and the navigation
 // box for its kind underneath. Notes live in src/content/notes/<kind>/<slug>.md; a page without them links to GitHub
 // to add some.
+import { Aside } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection, render } from 'astro:content';
 import Breadcrumbs from './Breadcrumbs.astro';
@@ -10,7 +11,7 @@ import Infobox from './Infobox.astro';
 import KeywordTips from './KeywordTips.astro';
 import Navbox from './Navbox.astro';
 import UsedBy from './UsedBy.astro';
-import { href } from '../../lib/data';
+import { href, integration } from '../../lib/data';
 import { editUrl, newFileUrl, sourceUrl } from '../../lib/site.mjs';
 import { entryHref, kinds, neighbors, wikiPage, type Entry, type Kind, type KindKey } from '../../lib/wiki';
 
@@ -33,6 +34,7 @@ const isKeyword = kind.key === 'keywords';
 const obtain = kind.obtain(item);
 const sections = kind.sections?.(item) ?? [];
 const plural = kind.plural.charAt(0).toUpperCase() + kind.plural.slice(1);
+const needs = item.integration ? integration(item.integration) : null;
 ---
 
 <StarlightPage
@@ -57,6 +59,14 @@ const plural = kind.plural.charAt(0).toUpperCase() + kind.plural.slice(1);
 			<Infobox kind={kind.key} item={item} />
 
 			<div class="sts-entry__main">
+				{
+					needs && (
+						<Aside title={needs.name}>
+							This {kind.singular} is part of the <a href={href(needs.page)}>{needs.name} integration</a>: it only turns up when
+							that mod is installed too.
+						</Aside>
+					)
+				}
 				<p class="sts-lead" set:html={kind.lead(item)} />
 
 				{

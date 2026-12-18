@@ -1,6 +1,6 @@
 ---
 // The compendium for one kind of entry (cards, relics, potions, events or keywords), built from its description in
-// src/lib/wiki.ts.
+// src/lib/wiki.ts. With `integration`, only what that integration adds (for its page under integrations/).
 import Compendium from './Compendium.astro';
 import EntryTile from './EntryTile.astro';
 import { compendium } from '../../lib/compendium';
@@ -10,10 +10,13 @@ interface Props {
 	kind: KindKey;
 	/** Prefix for URL parameters, if a page has more than one compendium. */
 	id?: string;
+	/** Only this integration's entries. */
+	integration?: string;
 }
 
 const kind = kinds[Astro.props.kind] as unknown as Kind<Entry>;
-const model = compendium(kind.items, kind.dimensions, (item) => `${item.title} ${item.searchText}`);
+const items = Astro.props.integration ? kind.items.filter((item) => item.integration === Astro.props.integration) : kind.items;
+const model = compendium(items, kind.dimensions, (item) => `${item.title} ${item.searchText}`);
 ---
 
 <div class="sts-wiki-page">
@@ -26,7 +29,7 @@ const model = compendium(kind.items, kind.dimensions, (item) => `${item.title} $
 		layout={kind.layout}
 	>
 		{
-			kind.items.map((item) => (
+			items.map((item) => (
 				<li {...model.attributes(item)}>
 					<EntryTile kind={kind.key} item={item} />
 				</li>
