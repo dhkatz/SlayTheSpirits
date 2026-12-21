@@ -24,9 +24,14 @@ namespace SlayTheSpirits.Tavern;
 /// The Tavern's screen, built in code: the bar, the ghostly bartender behind the counter, the party in front of it,
 /// and the menu board. Clicking a menu row buys it through the game's shop sync.
 /// </summary>
-/// <remarks>Laid out for the game's 1920x1080 design resolution, like its own rooms.</remarks>
+/// <remarks>
+/// The bar, the bartender and the party are drawn on a 1920x1080 stage that is scaled to cover the screen, like the
+/// background art, so they keep their proportions at every aspect ratio (the game's viewport runs from 1680x1260 to
+/// 2580x1080). The menu board is UI and stays pinned to the screen's right edge.
+/// </remarks>
 public sealed partial class NTavernRoom : Control, IScreenContext
 {
+    private static readonly Vector2 Stage = new(1920, 1080);
     private static readonly Vector2 BartenderSize = new(500, 766);
     private static readonly Vector2 BartenderPos = new(620, 192);
 
@@ -38,13 +43,28 @@ public sealed partial class NTavernRoom : Control, IScreenContext
     // a nine-patch, so the rails keep their size however big the board is drawn.
     private static readonly (int Left, int Top, int Right, int Bottom) Slate = (84, 78, 82, 74);
     private const int SlatePadding = 14;
-    private static readonly Vector2 PartyPos = new(520, 1010);
+
+    // The party stands on the floor in front of the counter (its foot is at about y 960 on the stage), in the game's
+    // shop formation: rows of about sqrt(n), each row further back, a little higher and dimmed. The shop's poses are
+    // drawn for its own room; at that size the counter comes up to their chins, so they're drawn larger here.
+    private const float PartyScale = 1.2f;
+    private const float PartyFloor = 1010;
+    private const float PartySpacing = 250;
+    private const float RowStepX = 125;
+    private const float RowStepY = 50;
+    // Where the front player stands, unless the party needs more room to stay on screen.
+    private const float FrontX = 540;
+    // Half a player's width at PartyScale, plus a little air, kept between the party and the screen's left edge.
+    private const float PartyMargin = 150;
 
     private readonly List<Row> _rows = [];
     private IRunState _run = null!;
     private Player _me = null!;
+    private Control _stage = null!;
     private TextureRect _bartender = null!;
     private Control _party = null!;
+    private readonly List<(Node2D Visual, Vector2 Offset)> _partyVisuals = [];
+    private NinePatchRect _board = null!;
     private VBoxContainer _menu = null!;
     private Vector2 _menuSpace;
     private NProceedButton? _proceed;
@@ -74,6 +94,8 @@ public sealed partial class NTavernRoom : Control, IScreenContext
         }
 
         AddParty();
+        Resized += Layout;
+        Layout();
         StartIdle();
         TavernAudio.StartMusic();
         TavernAudio.Voice(TavernAudio.Welcome);
@@ -94,9 +116,12 @@ public sealed partial class NTavernRoom : Control, IScreenContext
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
 
-        var background = FullScreen("tavern_background.png");
+        _stage = new Control { Size = Stage, MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_stage);
+
+        var background = StageArt("tavern_background.png");
         background.SelfModulate = new Color(0.85f, 0.85f, 0.85f);
-        AddChild(background);
+        _stage.AddChild(background);
 
         _bartender = new TextureRect
         {
@@ -107,13 +132,14 @@ public sealed partial class NTavernRoom : Control, IScreenContext
             Size = BartenderSize,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        AddChild(_bartender);
-        AddChild(FullScreen("tavern_counter.png"));
+        _stage.AddChild(_bartender);
+        _stage.AddChild(StageArt("tavern_counter.png"));
 
-        _party = new Control { Position = PartyPos, MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(_party);
+        _party = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        _stage.AddChild(_party);
 
-        AddChild(BuildBoard());
+        _board = BuildBoard();
+        AddChild(_board);
     }
 
     private NinePatchRect BuildBoard()
@@ -182,11 +208,14 @@ public sealed partial class NTavernRoom : Control, IScreenContext
         }
     }
 
-    /// <summary>The party at the bar, using the game's shop poses: you in front, everyone else behind and dimmed.</summary>
+    /// <summary>
+    /// The party at the bar, using the game's shop poses and formation (NMerchantRoom.AfterRoomIsLoaded): you in
+    /// front, rows of about sqrt(n), each row behind the last and dimmed. <see cref="Layout"/> places the group.
+    /// </summary>
     private void AddParty()
     {
         var players = _run.Players.OrderBy(p => p == _me ? 0 : 1).ToList();
-        var x = 0f;
+        var perRow = Mathf.CeilToInt(Mathf.Sqrt(players.Count));
         for (var i = 0; i < players.Count; i++)
         {
             if (ResourceLoader.Load<PackedScene>(players[i].Character.MerchantAnimPath) is not { } scene)
@@ -194,17 +223,43 @@ public sealed partial class NTavernRoom : Control, IScreenContext
                 continue;
             }
 
+            int row = i / perRow, column = i % perRow;
             var visual = scene.Instantiate<NMerchantCharacter>();
             _party.AddChild(visual);
             _party.MoveChild(visual, 0);
-            visual.Position = new Vector2(x, i == 0 ? 0 : -50);
-            if (i > 0)
+            visual.Scale = new Vector2(PartyScale, PartyScale);
+            if (row > 0)
             {
                 visual.Modulate = new Color(0.5f, 0.5f, 0.5f);
             }
 
-            x -= 275f;
+            _partyVisuals.Add((visual, new Vector2((-column * PartySpacing) - (row * RowStepX), -row * RowStepY)));
         }
+    }
+
+    /// <summary>Fits the stage to the screen (scaled to cover it, centered), then places the party and the board.</summary>
+    private void Layout()
+    {
+        var view = Size;
+        if (view.X <= 0 || view.Y <= 0)
+        {
+            return;
+        }
+
+        var scale = Math.Max(view.X / Stage.X, view.Y / Stage.Y);
+        _stage.Scale = new Vector2(scale, scale);
+        _stage.Position = (view - (Stage * scale)) / 2;
+
+        // The front player stands at FrontX, moved right if the back of the party would leave the screen.
+        var visibleLeft = -_stage.Position.X / scale;
+        var reach = _partyVisuals.Count > 0 ? -_partyVisuals.Min(static v => v.Offset.X) : 0;
+        _party.Position = new Vector2(Math.Max(FrontX, visibleLeft + PartyMargin + reach), PartyFloor);
+        foreach (var (visual, offset) in _partyVisuals)
+        {
+            visual.Position = offset;
+        }
+
+        _board.Position = new Vector2(view.X - BoardSize.X - (Stage.X - BoardPos.X - BoardSize.X), BoardPos.Y);
     }
 
     /// <summary>The bartender floats a little and flickers, as ghosts do.</summary>
@@ -284,7 +339,8 @@ public sealed partial class NTavernRoom : Control, IScreenContext
         var line = Rng.Chaotic.NextItem(lines);
         // The bubble grows to the left of this point (tail on the right), then drifts ~60px right as it pops in, so
         // anchor it at the bartender's far left, level with his head, to keep it off his face.
-        var at = _bartender.GlobalPosition + new Vector2(BartenderSize.X * 0.06f, BartenderSize.Y * 0.1f);
+        var bartender = _bartender.GetGlobalRect();
+        var at = bartender.Position + new Vector2(bartender.Size.X * 0.06f, bartender.Size.Y * 0.1f);
         if (line is not null && NSpeechBubbleVfx.Create(line, DialogueSide.Right, at, seconds, VfxColor.Blue) is { } bubble)
         {
             this.AddChildSafely(bubble);
@@ -293,18 +349,15 @@ public sealed partial class NTavernRoom : Control, IScreenContext
 
     private static Texture2D? Art(string file) => ModArt.Load(TavernRoom.ArtDir + file);
 
-    private static TextureRect FullScreen(string file)
+    /// <summary>Art painted for the whole 1920x1080 stage (the background, and the counter in front of the bartender).</summary>
+    private static TextureRect StageArt(string file) => new()
     {
-        var rect = new TextureRect
-        {
-            Texture = Art(file),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            MouseFilter = MouseFilterEnum.Ignore,
-        };
-        rect.SetAnchorsPreset(LayoutPreset.FullRect);
-        return rect;
-    }
+        Texture = Art(file),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+        Size = Stage,
+        MouseFilter = MouseFilterEnum.Ignore,
+    };
 
     /// <summary>
     /// One line on the menu board: icon, name and effect, and the price in gold and drink. A container rather than a
