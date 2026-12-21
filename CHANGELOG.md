@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/dhkatz/SlayTheSpirits/compare/v0.3.1...v0.3.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* Tavern party stands at the bar, on screen, at any aspect ratio ([#28](https://github.com/dhkatz/SlayTheSpirits/issues/28)) ([a4450ee](https://github.com/dhkatz/SlayTheSpirits/commit/a4450ee484fdc161631a7dfc4b6fb4a44c281c62))
+
 ## [0.3.1](https://github.com/dhkatz/SlayTheSpirits/compare/v0.3.0...v0.3.1) (2026-12-18)
 
 
