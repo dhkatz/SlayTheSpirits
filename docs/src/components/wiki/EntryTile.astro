@@ -4,7 +4,6 @@
 // of its text, like the community wiki's events list. The whole tile is a link, so keywords in the text only get
 // hover boxes.
 import CardFace from './CardFace.astro';
-import IntegrationBadge from './IntegrationBadge.astro';
 import ItemIcon from './ItemIcon.astro';
 import { asset, refs, type Card, type GameEvent } from '../../lib/data';
 import { entryHref, kinds, type Entry, type Kind, type KindKey } from '../../lib/wiki';
@@ -29,16 +28,12 @@ const opening = kind.key === 'events' ? event.intro.split('<br><br>')[0].replace
 		<a class="sts-card-link" href={link} aria-label={item.title}>
 			<CardFace card={item as unknown as Card} size="sm" class="sts-face-base" />
 			<CardFace card={item as unknown as Card} size="sm" upgraded class="sts-face-up" />
-			{item.integration && <IntegrationBadge integration={item.integration} link={false} />}
 		</a>
 	) : kind.key === 'events' ? (
 		<a class="sts-tile sts-tile--link sts-event-row" href={link}>
 			{event.image ? <img src={asset(event.image)} alt="" loading="lazy" /> : <span />}
 			<div>
-				<h3>
-					{item.title}
-					{item.integration && <IntegrationBadge integration={item.integration} link={false} />}
-				</h3>
+				<h3>{item.title}</h3>
 				<p class="sts-meta">{meta}</p>
 				<p class="sts-text" set:html={refs.terms(kind.text(item), 'hover')} />
 				<p class="sts-flavor" set:html={opening} />
@@ -49,7 +44,6 @@ const opening = kind.key === 'events' ? event.intro.split('<br><br>')[0].replace
 			<header>
 				<ItemIcon image={other.image ?? other.icon ?? null} title={item.title} rarity={other.rarity} />
 				<h3>{item.title}</h3>
-				{item.integration && <IntegrationBadge integration={item.integration} link={false} />}
 			</header>
 			<p class="sts-meta">{meta}</p>
 			<p class="sts-text" set:html={refs.terms(kind.text(item), 'hover')} />

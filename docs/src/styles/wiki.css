@@ -1273,7 +1273,8 @@ a.sts-ref.sts-gold {
 }
 
 /* --- Integrations -------------------------------------------------------------------------------------------------
-   Content for another mod carries that mod's name, in tiles, hover boxes and card lists (IntegrationBadge.astro). */
+   Content for another mod is listed only on that mod's page under integrations/, and carries its name in hover boxes
+   (IntegrationBadge.astro), which can turn up anywhere. */
 
 .sts-badge {
 	display: inline-block;
@@ -1292,26 +1293,7 @@ a.sts-ref.sts-gold {
 	vertical-align: middle;
 }
 
-.sts-tile header .sts-badge {
-	margin-inline-start: auto;
-}
-
-.sts-event-row h3 .sts-badge {
-	margin-inline-start: 0.5rem;
-}
-
-.sts-integration .sts-badge {
-	/* on the integration's own page, every entry would say the same */
-	display: none !important;
-}
-
 .sts-integration > h2:first-child {
 	/* Starlight spaces headings from what comes before them, and in this wrapper the first has nothing before it */
 	margin-block-start: 1.5em;
-}
-
-.sts-card-link .sts-badge {
-	display: block;
-	inline-size: fit-content;
-	margin: 0.4rem auto 0;
 }

@@ -13,7 +13,7 @@ import Navbox from './Navbox.astro';
 import UsedBy from './UsedBy.astro';
 import { href, integration } from '../../lib/data';
 import { editUrl, newFileUrl, sourceUrl } from '../../lib/site.mjs';
-import { entryHref, kinds, neighbors, wikiPage, type Entry, type Kind, type KindKey } from '../../lib/wiki';
+import { entryHref, integrationsPage, kinds, neighbors, wikiPage, type Entry, type Kind, type KindKey } from '../../lib/wiki';
 
 interface Props {
 	kind: KindKey;
@@ -50,8 +50,15 @@ const needs = item.integration ? integration(item.integration) : null;
 	<div class="sts-wiki-page">
 		<Breadcrumbs
 			trail={[
-				{ label: 'Wiki', href: href(wikiPage) },
-				{ label: plural, href: href(kind.page) },
+				...(needs
+					? [
+							{ label: 'Integrations', href: href(integrationsPage) },
+							{ label: needs.name, href: href(needs.page) },
+						]
+					: [
+							{ label: 'Wiki', href: href(wikiPage) },
+							{ label: plural, href: href(kind.page) },
+						]),
 				{ label: item.title },
 			]}
 		/>
@@ -130,6 +137,6 @@ const needs = item.integration ? integration(item.integration) : null;
 			</div>
 		</div>
 
-		<Navbox kind={kind.key} current={item.slug} />
+		<Navbox kind={kind.key} current={item.slug} integration={item.integration} />
 	</div>
 </StarlightPage>

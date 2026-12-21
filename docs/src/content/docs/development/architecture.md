@@ -260,8 +260,8 @@ character pool plus `SpiritsRune.IsOfferedTo<TCharacter>`). Text in `localizatio
 **Document an integration** (content for another mod). Add it to `integrations` in `docs/src/lib/taxonomy.json`
 (name, Workshop link, one-line blurb), mark its pools with `"integration": "<key>"`, and write its page,
 `docs/src/content/docs/integrations/<key>.mdx`: how to get the mod and its settings, then
-`<IntegrationContent integration="<key>" />`, which lists everything it adds. The sidebar picks the page up, the wiki
-marks its entries with the mod's name, and every compendium can filter by it. `npm run generate` fails if a pool names
+`<IntegrationContent integration="<key>" />`, which lists everything it adds. The sidebar picks the page up, and its
+entries stay off the wiki's own lists: their pages, breadcrumbs and navigation lead back to the integration. `npm run generate` fails if a pool names
 an unknown integration or an integration has no page.
 
 **Add a Tavern potion.** Subclass `SpiritsPotion(sips)`, implement `AfterDrinkAsync`, register it with
