@@ -31,7 +31,7 @@ type Pictured = Entry & { image?: string | null; icon?: string | null; rarity?: 
 				<p>{kind.blurb}</p>
 				<div class="sts-hub__preview">
 					{sample(items, kind.key === 'cards' ? 4 : 6).map((item: Pictured) => (
-						<a href={entryHref(kind.key, item.slug)} data-tip={`${kind.key}/${item.slug}`} aria-label={item.title}>
+						<a href={entryHref(item)} data-tip={`${kind.key}/${item.slug}`} aria-label={item.title}>
 							{kind.key === 'cards' ? (
 								<CardFace card={item as unknown as Card} />
 							) : kind.key === 'events' ? (

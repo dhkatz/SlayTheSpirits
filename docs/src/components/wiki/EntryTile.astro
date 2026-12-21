@@ -15,7 +15,7 @@ interface Props {
 
 const { item } = Astro.props;
 const kind = kinds[Astro.props.kind] as unknown as Kind<Entry>;
-const link = entryHref(kind.key, item.slug);
+const link = entryHref(item);
 const other = item as Entry & { image?: string | null; icon?: string | null; rarity?: string };
 const meta = kind.facts(item)[0]?.value;
 const event = item as unknown as GameEvent;

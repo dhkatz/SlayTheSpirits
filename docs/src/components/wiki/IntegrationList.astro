@@ -4,7 +4,7 @@
 import CardFace from './CardFace.astro';
 import ItemIcon from './ItemIcon.astro';
 import { content, href, refs, type Card } from '../../lib/data';
-import { integrationContent, type Entry } from '../../lib/wiki';
+import { entryHref, integrationContent, type Entry } from '../../lib/wiki';
 
 type Pictured = Entry & { image?: string | null; icon?: string | null; rarity?: string };
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -29,7 +29,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 							.flatMap(({ kind, items }) => items.slice(0, 3).map((item) => ({ kind, item: item as Pictured })))
 							.slice(0, 6)
 							.map(({ kind, item }) => (
-								<a href={href(`wiki/${kind.key}/${item.slug}/`)} data-tip={`${kind.key}/${item.slug}`} aria-label={item.title}>
+								<a href={entryHref(item)} data-tip={`${kind.key}/${item.slug}`} aria-label={item.title}>
 									{kind.key === 'cards' ? (
 										<CardFace card={item as unknown as Card} />
 									) : (

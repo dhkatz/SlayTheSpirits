@@ -261,7 +261,8 @@ character pool plus `SpiritsRune.IsOfferedTo<TCharacter>`). Text in `localizatio
 (name, Workshop link, one-line blurb), mark its pools with `"integration": "<key>"`, and write its page,
 `docs/src/content/docs/integrations/<key>.mdx`: how to get the mod and its settings, then
 `<IntegrationContent integration="<key>" />`, which lists everything it adds. The sidebar picks the page up, and its
-entries stay off the wiki's own lists: their pages, breadcrumbs and navigation lead back to the integration. `npm run generate` fails if a pool names
+entries stay off the wiki's own lists: their pages are under it (`/integrations/<key>/<kind>/<slug>/`), and their
+breadcrumbs and navigation lead back to it. `npm run generate` fails if a pool names
 an unknown integration or an integration has no page.
 
 **Add a Tavern potion.** Subclass `SpiritsPotion(sips)`, implement `AfterDrinkAsync`, register it with

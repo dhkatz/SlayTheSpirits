@@ -23,7 +23,7 @@ interface Props {
 const kind = kinds[Astro.props.kind] as unknown as Kind<Entry>;
 const { item } = Astro.props;
 const { prev, next } = neighbors(kind, item);
-const link = (entry?: Entry) => (entry ? { link: entryHref(kind.key, entry.slug), label: entry.title } : false);
+const link = (entry?: Entry) => (entry ? { link: entryHref(entry), label: entry.title } : false);
 
 const notesFolder = `docs/src/content/notes/${kind.key}`;
 const note = (await getCollection('notes')).find((entry) => entry.id === `${kind.key}/${item.slug}`);

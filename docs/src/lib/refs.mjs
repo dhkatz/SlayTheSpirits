@@ -23,15 +23,15 @@ export function createRefs(content, base) {
 
 	/** Where each kind's entries are, and what makes one's link, hover box and icon. */
 	const kinds = {
-		card: { list: content.cards, page: (c) => `wiki/cards/${c.slug}/`, tip: (c) => `cards/${c.slug}`, icon: (c) => c.look?.icon },
-		relic: { list: content.relics, page: (r) => `wiki/relics/${r.slug}/`, tip: (r) => `relics/${r.slug}`, icon: (r) => r.image },
-		potion: { list: content.potions, page: (p) => `wiki/potions/${p.slug}/`, tip: (p) => `potions/${p.slug}`, icon: (p) => p.image },
+		card: { list: content.cards, page: (c) => c.page, tip: (c) => `cards/${c.slug}`, icon: (c) => c.look?.icon },
+		relic: { list: content.relics, page: (r) => r.page, tip: (r) => `relics/${r.slug}`, icon: (r) => r.image },
+		potion: { list: content.potions, page: (p) => p.page, tip: (p) => `potions/${p.slug}`, icon: (p) => p.image },
 		// An event's picture is a wide scene, not an icon, so its references are just its name.
-		event: { list: content.events, page: (e) => `wiki/events/${e.slug}/`, tip: (e) => `events/${e.slug}`, icon: () => null },
+		event: { list: content.events, page: (e) => e.page, tip: (e) => `events/${e.slug}`, icon: () => null },
 		// The mod's keywords have a page here; the game's link to the community wiki, if it has one for them.
 		keyword: {
 			list: content.glossary,
-			page: (k) => (k.local ? `wiki/keywords/${k.slug}/` : null),
+			page: (k) => k.page,
 			external: (k) => (k.local ? null : k.wiki),
 			tip: (k) => `keywords/${k.slug}`,
 			icon: (k) => k.icon,

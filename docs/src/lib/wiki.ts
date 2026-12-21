@@ -27,6 +27,11 @@ export interface Entry {
 	title: string;
 	/** The integration it belongs to (another mod it needs, see src/lib/taxonomy.json), or null if it needs none. */
 	integration: string | null;
+	/**
+	 * Its page, from the site's root: wiki/<kind>/<slug>/, or integrations/<key>/<kind>/<slug>/ for an integration's
+	 * entry. Null only for the game's own keywords, which link to the community wiki instead.
+	 */
+	page: string | null;
 	/** Where it's defined in the mod, if it's a class. */
 	source?: { path: string; line: number };
 	/** Its tooltips: keyword slugs, in the game's order. */
@@ -424,7 +429,7 @@ export const kinds = { cards, relics, potions, events, keywords } as const;
 export const wikiPage = 'wiki/';
 
 /** An entry's page. */
-export const entryHref = (kind: KindKey, slug: string) => href(`wiki/${kind}/${slug}/`);
+export const entryHref = (item: Entry) => href(item.page ?? '');
 
 /**
  * A kind's entries from one source, in the kind's order: Slay the Spirits' own (`null`, what the wiki lists) or one

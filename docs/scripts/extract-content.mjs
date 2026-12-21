@@ -104,7 +104,7 @@ const termsBySlug = new Map();
 function addTerm(term, phrases = []) {
 	const slug = slugOf(term.title);
 	if (glossary.some((other) => other.slug === slug)) return null; // earlier keywords win (the mod's come first)
-	const entry = { ...term, slug, integration: null, tips: term.tips ?? [], body: '', searchText: '' };
+	const entry = { ...term, slug, integration: null, page: null, tips: term.tips ?? [], body: '', searchText: '' };
 	glossary.push(entry);
 	termsById.set(entry.id, entry);
 	termsBySlug.set(entry.slug, entry);
@@ -341,7 +341,7 @@ function known(model, value, list, what) {
 /** Fields every wiki entry has. */
 function common(name, found, text, entry) {
 	const title = text[`${entry}.title`] ?? fail(name, 'missing title');
-	return { id: entry, slug: slugOf(title ?? entry), title, integration: null, source: { path: found.path, line: found.line } };
+	return { id: entry, slug: slugOf(title ?? entry), title, integration: null, page: null, source: { path: found.path, line: found.line } };
 }
 
 // --- Characters ---------------------------------------------------------------------------------------------------
@@ -624,10 +624,13 @@ const events = [...modFile.matchAll(/\.AddEvent<(\w+)>\(\)/g)].map(([, name]) =>
 
 const kinds = { cards, relics, potions, events, keywords: glossary.filter((term) => term.local) };
 
+// Every entry's page: /wiki/<kind>/<slug>/, or for an integration's, /integrations/<key>/<kind>/<slug>/ (its pages
+// live with the integration, like its list). Slugs stay unique per kind either way: hover boxes and refs go by slug.
 for (const [kind, list] of Object.entries(kinds)) {
 	const seen = new Map();
 	for (const item of list.filter(Boolean)) {
-		if (seen.has(item.slug)) fail(item.id, `its page /wiki/${kind}/${item.slug}/ clashes with ${seen.get(item.slug)}`);
+		item.page = item.integration ? `integrations/${item.integration}/${kind}/${item.slug}/` : `wiki/${kind}/${item.slug}/`;
+		if (seen.has(item.slug)) fail(item.id, `its slug ${item.slug} (page /${item.page}) clashes with ${seen.get(item.slug)}`);
 		seen.set(item.slug, item.id);
 	}
 }
@@ -650,7 +653,7 @@ for (const [kind, list] of Object.entries(kinds)) {
 	const slugs = new Set(list.filter(Boolean).map((item) => item.slug));
 	for (const file of readdirSync(folder).filter((f) => /\.mdx?$/.test(f))) {
 		const slug = file.replace(/\.mdx?$/, '');
-		if (!slugs.has(slug)) fail(`notes/${kind}/${file}`, `nothing has the page /wiki/${kind}/${slug}/`);
+		if (!slugs.has(slug)) fail(`notes/${kind}/${file}`, `no ${kind} entry has the slug ${slug}`);
 	}
 }
 
