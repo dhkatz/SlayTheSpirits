@@ -1,22 +1,27 @@
 ---
-// The navigation box at the bottom of an entry's page: every entry of its kind, under the kind's headings.
-import { href, refs } from '../../lib/data';
+// The navigation box at the bottom of an entry's page: every entry of its kind from the same source (the mod's own, or
+// one integration's), under the kind's headings.
+import { href, integration as integrationInfo, refs } from '../../lib/data';
 import { grouped, kinds, type Entry, type Kind, type KindKey } from '../../lib/wiki';
 
 interface Props {
 	kind: KindKey;
 	/** The slug of the page it is on, shown without a link. */
 	current?: string;
+	/** The integration the page's entry belongs to, if any. */
+	integration?: string | null;
 }
 
 const kind = kinds[Astro.props.kind] as unknown as Kind<Entry>;
 const { current } = Astro.props;
-const groups = grouped(kind);
+const source = Astro.props.integration ? integrationInfo(Astro.props.integration) : null;
+const groups = grouped(kind, source?.key ?? null);
+const count = groups.reduce((sum, { items }) => sum + items.length, 0);
 ---
 
 <nav class="sts-navbox not-content" aria-label={`All ${kind.plural}`}>
 	<p class="sts-navbox__title">
-		Tavern {kind.plural} <a href={href(kind.page)}>View all {kind.items.length}</a>
+		{source ? source.name : 'Tavern'} {kind.plural} <a href={href(source ? source.page : kind.page)}>View all {count}</a>
 	</p>
 	<dl>
 		{

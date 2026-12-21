@@ -7,6 +7,7 @@ import {
 	cardTypeOrder,
 	content,
 	href,
+	integration,
 	rank,
 	rarityOrder,
 	refs,
@@ -24,6 +25,13 @@ export interface Entry {
 	id: string;
 	slug: string;
 	title: string;
+	/** The integration it belongs to (another mod it needs, see src/lib/taxonomy.json), or null if it needs none. */
+	integration: string | null;
+	/**
+	 * Its page, from the site's root: wiki/<kind>/<slug>/, or integrations/<key>/<kind>/<slug>/ for an integration's
+	 * entry. Null only for the game's own keywords, which link to the community wiki instead.
+	 */
+	page: string | null;
 	/** Where it's defined in the mod, if it's a class. */
 	source?: { path: string; line: number };
 	/** Its tooltips: keyword slugs, in the game's order. */
@@ -96,9 +104,21 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
 const keyword = (slug: string, label?: string) => refs.ref('keyword', slug, { label });
 const link = (path: string, label: string) => `<a href="${href(path)}">${escape(label)}</a>`;
 
-/** A link to a kind's compendium, filtered to one value of one of its dimensions. */
-const filtered = (page: string, key: string, value: string, label = value) => link(`${page}?${key}=${token(value)}`, label);
-const filteredHref = (page: string, key: string, value: string) => href(`${page}?${key}=${token(value)}`);
+/**
+ * Where an entry is listed: its kind's compendium (`page`), or for an integration's entry, that kind's compendium on
+ * the integration's page, whose URL parameters carry the kind as a prefix (IntegrationContent gives each one the kind's
+ * key as its id). Links from an entry's page to "its" list go here, so they lead to a list it is in.
+ */
+type Listing = { page: string; prefix: string };
+const listing = (page: string, item: Entry): Listing =>
+	item.integration
+		? { page: integration(item.integration).page, prefix: `${page.split('/').filter(Boolean).pop()}-` }
+		: { page, prefix: '' };
+
+/** A link to a kind's compendium (see listing), filtered to one value of one of its dimensions. */
+const filteredHref = (list: Listing, key: string, value: string) => href(`${list.page}?${list.prefix}${key}=${token(value)}`);
+const filtered = (list: Listing, key: string, value: string, label = value) =>
+	`<a href="${filteredHref(list, key, value)}">${escape(label)}</a>`;
 
 /** An entry named on its own page: its icon and name in bold, with no link or hover box. */
 const self = (kind: RefKind, item: Entry) => `<strong>${refs.ref(kind, item.slug, { link: false, tip: false })}</strong>`;
@@ -134,7 +154,7 @@ const cardsPage = 'wiki/cards/';
 function poolLink(card: Card) {
 	const icon = card.character ? characters.get(card.character)?.icon : null;
 	const image = icon ? `<img class="sts-ref__icon" src="${href(icon)}" alt="" loading="lazy">` : '';
-	return `<a class="sts-ref" href="${filteredHref(cardsPage, 'pool', card.pool)}">${image}${escape(card.poolName)}</a>`;
+	return `<a class="sts-ref" href="${filteredHref(listing(cardsPage, card), 'pool', card.pool)}">${image}${escape(card.poolName)}</a>`;
 }
 
 /** Cards in cost order: X after numbers, unplayable last. */
@@ -161,9 +181,9 @@ export const cards: Kind<Card> = {
 	// "Uncommon Colorless Skill": each word once (a curse is Curse in all three).
 	tagline: (card) =>
 		[
-			[card.rarity, filtered(cardsPage, 'rarity', card.rarity)],
+			[card.rarity, filtered(listing(cardsPage, card), 'rarity', card.rarity)],
 			[card.poolName, poolLink(card)],
-			[card.type, filtered(cardsPage, 'type', card.type)],
+			[card.type, filtered(listing(cardsPage, card), 'type', card.type)],
 		]
 			.filter(([word], index, all) => all.findIndex(([other]) => other === word) === index)
 			.map(([, html]) => html)
@@ -172,28 +192,28 @@ export const cards: Kind<Card> = {
 	lead: (card) => {
 		const cost =
 			card.cost === null
-				? `an ${filtered(cardsPage, 'cost', 'Unplayable', 'unplayable')}`
-				: `a ${filtered(cardsPage, 'cost', String(card.cost))} <img class="sts-ref__icon sts-ref__icon--energy" src="${href(card.look.energy ?? '')}" alt="Energy"> cost`;
+				? `an ${filtered(listing(cardsPage, card), 'cost', 'Unplayable', 'unplayable')}`
+				: `a ${filtered(listing(cardsPage, card), 'cost', String(card.cost))} <img class="sts-ref__icon sts-ref__icon--energy" src="${href(card.look.energy ?? '')}" alt="Energy"> cost`;
 		const words = [
-			card.rarity === card.type ? null : filtered(cardsPage, 'rarity', card.rarity),
+			card.rarity === card.type ? null : filtered(listing(cardsPage, card), 'rarity', card.rarity),
 			card.character || card.poolName === card.type ? null : poolLink(card),
-			filtered(cardsPage, 'type', card.type),
+			filtered(listing(cardsPage, card), 'type', card.type),
 		].filter(Boolean);
 		const whose = card.character ? ` for the ${refs.ref('character', card.character)}` : '';
-		return `${self('card', card)} is ${cost} ${words.join(' ')} ${link(cardsPage, 'card')}${whose}.`;
+		return `${self('card', card)} is ${cost} ${words.join(' ')} ${link(listing(cardsPage, card).page, 'card')}${whose}.`;
 	},
 	obtain: (card) => (card.found ? refs.inline(card.found) : null),
 	text: (card) => card.text.combined,
 	facts: (card) => [
 		card.character
 			? { label: 'Character', value: card.poolName, html: refs.ref('character', card.character) }
-			: { label: 'Pool', value: card.poolName, href: filteredHref(cardsPage, 'pool', card.pool) },
-		{ label: 'Type', value: card.type, href: filteredHref(cardsPage, 'type', card.type) },
-		{ label: 'Rarity', value: card.rarity, href: filteredHref(cardsPage, 'rarity', card.rarity) },
+			: { label: 'Pool', value: card.poolName, href: filteredHref(listing(cardsPage, card), 'pool', card.pool) },
+		{ label: 'Type', value: card.type, href: filteredHref(listing(cardsPage, card), 'type', card.type) },
+		{ label: 'Rarity', value: card.rarity, href: filteredHref(listing(cardsPage, card), 'rarity', card.rarity) },
 		{
 			label: 'Cost',
 			value: card.cost === null ? 'Unplayable' : `${card.cost}`,
-			href: filteredHref(cardsPage, 'cost', card.cost === null ? 'Unplayable' : String(card.cost)),
+			href: filteredHref(listing(cardsPage, card), 'cost', card.cost === null ? 'Unplayable' : String(card.cost)),
 		},
 		{ label: 'Target', value: card.target },
 		...(card.keywords.length
@@ -249,16 +269,21 @@ export const relics: Kind<Relic> = {
 	layout: 'tiles',
 	items: [...content.relics].sort((a, b) => rank(rarityOrder, a.rarity) - rank(rarityOrder, b.rarity) || byTitle(a, b)),
 	summary: (relic) => `${relic.title}: a ${relic.poolName} relic from Slay the Spirits. ${relic.searchText}`,
-	tagline: (relic) => `${escape(relic.poolName ?? '')} ${link(relicsPage, 'relic')}`,
-	lead: (relic) => `${self('relic', relic)} is a ${link(relicsPage, `${relic.poolName} relic`)}.`,
+	tagline: (relic) => `${escape(relic.poolName ?? '')} ${link(listing(relicsPage, relic).page, 'relic')}`,
+	lead: (relic) => `${self('relic', relic)} is a ${link(listing(relicsPage, relic).page, `${relic.poolName} relic`)}.`,
 	obtain: (relic) => (relic.found ? refs.inline(relic.found) : null),
 	text: (relic) => relic.description,
 	facts: (relic) => [
 		{ label: 'Rarity', value: relic.rarity },
-		{ label: 'Set', value: relic.poolName ?? '', href: href(relicsPage) },
+		{ label: 'Set', value: relic.poolName ?? '', href: filteredHref(listing(relicsPage, relic), 'set', relic.poolName ?? '') },
 	],
 	group: (relic) => ({ title: `${relic.poolName} relics` }),
-	dimensions: [rarityDimension<Relic>(), drinkDimension<Relic>(), nameDimension<Relic>()],
+	dimensions: [
+		{ key: 'set', label: 'Set', facet: (relic) => relic.poolName, order: Object.values(taxonomy.relicPools).map((pool) => pool.name) },
+		rarityDimension<Relic>(),
+		drinkDimension<Relic>(),
+		nameDimension<Relic>(),
+	],
 };
 
 // --- Potions --------------------------------------------------------------------------------------------------------
@@ -279,19 +304,19 @@ export const potions: Kind<Potion> = {
 	layout: 'tiles',
 	items: [...content.potions].sort((a, b) => rank(rarityOrder, a.rarity) - rank(rarityOrder, b.rarity) || byTitle(a, b)),
 	summary: (potion) => `${potion.title}: ${article(potion.rarity)} ${lower(potion.rarity)} potion from Slay the Spirits. ${potion.searchText}`,
-	tagline: (potion) => `${filtered(potionsPage, 'rarity', potion.rarity)} ${link(potionsPage, 'potion')}`,
+	tagline: (potion) => `${filtered(listing(potionsPage, potion), 'rarity', potion.rarity)} ${link(listing(potionsPage, potion).page, 'potion')}`,
 	lead: (potion) =>
-		`${self('potion', potion)} is ${article(potion.rarity)} ${filtered(potionsPage, 'rarity', potion.rarity)} ${link(potionsPage, 'potion')}. Using it means taking ${sipsOf(potion)} for real.`,
+		`${self('potion', potion)} is ${article(potion.rarity)} ${filtered(listing(potionsPage, potion), 'rarity', potion.rarity)} ${link(listing(potionsPage, potion).page, 'potion')}. Using it means taking ${sipsOf(potion)} for real.`,
 	obtain: (potion) => (potion.found ? refs.inline(potion.found) : null),
 	text: (potion) => potion.description,
 	facts: (potion) => [
-		{ label: 'Rarity', value: potion.rarity, href: filteredHref(potionsPage, 'rarity', potion.rarity) },
+		{ label: 'Rarity', value: potion.rarity, href: filteredHref(listing(potionsPage, potion), 'rarity', potion.rarity) },
 		{ label: 'Drink', value: term(potion.drink).title, html: `${sipsOf(potion)} (+${potion.sips * term(potion.drink).tipsy} ${keyword('tipsy')})` },
-		{ label: 'Target', value: potion.target, href: filteredHref(potionsPage, 'target', potion.target) },
+		{ label: 'Target', value: potion.target, href: filteredHref(listing(potionsPage, potion), 'target', potion.target) },
 		{ label: 'Use', value: potion.usage },
 		{ label: 'Character', value: potion.poolName ?? '' },
 	],
-	group: (potion) => ({ title: potion.rarity, html: filtered(potionsPage, 'rarity', potion.rarity) }),
+	group: (potion) => ({ title: potion.rarity, html: filtered(listing(potionsPage, potion), 'rarity', potion.rarity) }),
 	dimensions: [
 		rarityDimension<Potion>(),
 		drinkDimension<Potion>(),
@@ -324,8 +349,8 @@ export const events: Kind<GameEvent> = {
 	layout: 'list',
 	items: [...content.events].sort(byTitle),
 	summary: (event) => `${event.title}: an event from Slay the Spirits. ${event.options.map((o) => o.title).join(', ')}.`,
-	tagline: () => `Tavern ${link(eventsPage, 'Event')}`,
-	lead: (event) => `${self('event', event)} is a Tavern ${link(eventsPage, 'event')}. It has ${event.options.length} options.`,
+	tagline: (event) => `Tavern ${link(listing(eventsPage, event).page, 'Event')}`,
+	lead: (event) => `${self('event', event)} is a Tavern ${link(listing(eventsPage, event).page, 'event')}. It has ${event.options.length} options.`,
 	obtain: (event) => refs.inline(event.found),
 	// For lists and hover boxes: each option and what it does.
 	text: (event) => event.options.map((option) => `<span class="sts-gold">${escape(option.title)}:</span> ${option.text}`).join('<br>'),
@@ -378,19 +403,22 @@ export const keywords: Kind<Term> = {
 	layout: 'tiles',
 	items: content.glossary.filter((entry) => entry.local),
 	summary: (entry) => `${entry.title}: a ${lower(termKind(entry))} in Slay the Spirits. ${entry.searchText}`,
-	tagline: (entry) => filtered(keywordsPage, 'type', entry.kind, termKind(entry)),
+	tagline: (entry) => filtered(listing(keywordsPage, entry), 'type', entry.kind, termKind(entry)),
 	lead: (entry) =>
 		entry.kind === 'drink'
 			? `${self('keyword', entry)} is one of the drinks on the ${ladderLink()}.${(entry.tipsy ?? 0) > 0 ? ` Each one adds ${entry.tipsy} ${keyword('tipsy')}.` : ` It doesn't add any ${keyword('tipsy')}.`}`
-			: `${self('keyword', entry)} is a ${filtered(keywordsPage, 'type', entry.kind, lower(termKind(entry)))} in Slay the Spirits.`,
+			: `${self('keyword', entry)} is a ${filtered(listing(keywordsPage, entry), 'type', entry.kind, lower(termKind(entry)))} in Slay the Spirits.`,
 	obtain: () => null,
 	text: (entry) => entry.body,
 	facts: (entry) => [
-		{ label: 'Type', value: termKind(entry), href: filteredHref(keywordsPage, 'type', entry.kind) },
+		{ label: 'Type', value: termKind(entry), href: filteredHref(listing(keywordsPage, entry), 'type', entry.kind) },
 		...(entry.kind === 'drink' ? [{ label: 'Tipsy', value: `+${entry.tipsy}`, html: `+${entry.tipsy} ${keyword('tipsy')}` }] : []),
 	],
-	group: (entry) => ({ title: `${termKind(entry)}s`, html: filtered(keywordsPage, 'type', entry.kind, `${termKind(entry)}s`) }),
-	dimensions: [{ key: 'type', label: 'Type', facet: (entry) => entry.kind, display: (kind) => termKinds[kind] ?? kind }, nameDimension<Term>()],
+	group: (entry) => ({ title: `${termKind(entry)}s`, html: filtered(listing(keywordsPage, entry), 'type', entry.kind, `${termKind(entry)}s`) }),
+	dimensions: [
+		{ key: 'type', label: 'Type', facet: (entry) => entry.kind, display: (kind) => termKinds[kind] ?? kind },
+		nameDimension<Term>(),
+	],
 };
 
 // --- All kinds ------------------------------------------------------------------------------------------------------
@@ -401,12 +429,21 @@ export const kinds = { cards, relics, potions, events, keywords } as const;
 export const wikiPage = 'wiki/';
 
 /** An entry's page. */
-export const entryHref = (kind: KindKey, slug: string) => href(`wiki/${kind}/${slug}/`);
+export const entryHref = (item: Entry) => href(item.page ?? '');
 
-/** The entries before and after one, in its kind's order. */
+/**
+ * A kind's entries from one source, in the kind's order: Slay the Spirits' own (`null`, what the wiki lists) or one
+ * integration's (what its page under integrations/ lists). Entries are only ever listed, navigated and counted
+ * alongside others from the same source.
+ */
+export const entriesOf = <T extends Entry>(kind: Kind<T>, source: string | null = null): T[] =>
+	kind.items.filter((item) => item.integration === source);
+
+/** The entries before and after one, in its kind's order, among those from the same source (see entriesOf). */
 export function neighbors<T extends Entry>(kind: Kind<T>, item: T): { prev?: T; next?: T } {
-	const index = kind.items.findIndex((other) => other.id === item.id);
-	return { prev: kind.items[index - 1], next: kind.items[index + 1] };
+	const items = entriesOf(kind, item.integration);
+	const index = items.findIndex((other) => other.id === item.id);
+	return { prev: items[index - 1], next: items[index + 1] };
 }
 
 /** Everything that has a keyword among its tooltips, by kind (kinds with nothing are left out). */
@@ -416,13 +453,28 @@ export function usedBy(slug: string): { kind: Kind<Entry>; items: Entry[] }[] {
 		.filter((group) => group.items.length > 0);
 }
 
-/** A kind's entries under their navigation headings, in the kind's order. */
-export function grouped<T extends Entry>(kind: Kind<T>): { group: Group; items: T[] }[] {
+/** A kind's entries from one source (see entriesOf) under their navigation headings, in the kind's order. */
+export function grouped<T extends Entry>(kind: Kind<T>, source: string | null = null): { group: Group; items: T[] }[] {
 	const groups = new Map<string, { group: Group; items: T[] }>();
-	for (const item of kind.items) {
+	for (const item of entriesOf(kind, source)) {
 		const group = kind.group(item);
 		if (!groups.has(group.title)) groups.set(group.title, { group, items: [] });
 		groups.get(group.title)!.items.push(item);
 	}
 	return [...groups.values()];
+}
+
+// --- Integrations ---------------------------------------------------------------------------------------------------
+
+/** The overview of every integration. */
+export const integrationsPage = 'integrations/';
+
+/** A link to an integration's page. HTML. */
+export const integrationLink = (key: string) => link(integration(key).page, integration(key).name);
+
+/** What an integration adds, by kind (kinds with nothing are left out). */
+export function integrationContent(key: string): { kind: Kind<Entry>; items: Entry[] }[] {
+	return (Object.values(kinds) as unknown as Kind<Entry>[])
+		.map((kind) => ({ kind, items: entriesOf(kind, key) }))
+		.filter((group) => group.items.length > 0);
 }

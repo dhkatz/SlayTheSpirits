@@ -1271,3 +1271,29 @@ a.sts-ref.sts-gold {
 .sts-tooltip__cards .sts-card {
 	--w: min(11rem, 38vw);
 }
+
+/* --- Integrations -------------------------------------------------------------------------------------------------
+   Content for another mod is listed only on that mod's page under integrations/, and carries its name in hover boxes
+   (IntegrationBadge.astro), which can turn up anywhere. */
+
+.sts-badge {
+	display: inline-block;
+	padding: 0.05rem 0.55rem;
+	border: 1px solid var(--sl-color-accent);
+	border-radius: 999px;
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-accent-high) !important;
+	font-family: var(--sl-font);
+	font-size: var(--sl-text-2xs);
+	font-weight: 600;
+	letter-spacing: 0.03em;
+	line-height: 1.5;
+	text-decoration: none;
+	white-space: nowrap;
+	vertical-align: middle;
+}
+
+.sts-integration > h2:first-child {
+	/* Starlight spaces headings from what comes before them, and in this wrapper the first has nothing before it */
+	margin-block-start: 1.5em;
+}

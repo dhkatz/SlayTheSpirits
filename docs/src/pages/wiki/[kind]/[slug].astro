@@ -1,11 +1,12 @@
 ---
-// A page for every card, relic, potion, event and keyword: /wiki/cards/cheers/, /wiki/events/speakeasy/...
+// A page for every card, relic, potion, event and keyword of the mod's own: /wiki/cards/cheers/, /wiki/events/speakeasy/...
+// Integrations' entries have theirs under their integration (src/pages/integrations/[integration]/[kind]/[slug].astro).
 import WikiEntry from '../../../components/wiki/WikiEntry.astro';
-import { kinds, type Entry, type KindKey } from '../../../lib/wiki';
+import { entriesOf, kinds, type Entry, type Kind, type KindKey } from '../../../lib/wiki';
 
 export function getStaticPaths() {
-	return Object.values(kinds).flatMap((kind) =>
-		kind.items.map((item: Entry) => ({ params: { kind: kind.key, slug: item.slug }, props: { kind: kind.key, item } }))
+	return (Object.values(kinds) as unknown as Kind<Entry>[]).flatMap((kind) =>
+		entriesOf(kind).map((item) => ({ params: { kind: kind.key, slug: item.slug }, props: { kind: kind.key, item } }))
 	);
 }
 

@@ -115,8 +115,8 @@ source each time the site builds (`npm run generate`):
 ### The Wiki
 
 Every registered card, relic, potion and event, and each of the mod's keywords (the drinks, Tipsy, its powers), gets a page
-at `/wiki/<kind>/<slug>/`, where the slug comes from its English title. Nothing about a single entry is written by
-hand:
+at `/wiki/<kind>/<slug>/` (an integration's at `/integrations/<key>/<kind>/<slug>/`), where the slug comes from its English
+title. Nothing about a single entry is written by hand:
 
 | File | What it decides |
 |---|---|
@@ -126,6 +126,7 @@ hand:
 | `src/lib/refs.mjs` | Inline references: an entry's icon and name, linked, with a hover box. Everything that mentions an entry goes through it. |
 | `src/components/wiki/` | `CardFace` draws a card; `WikiCompendium` and `Compendium` are the filterable lists; `WikiEntry` is an entry's page (text, `Infobox`, `Navbox`); `WikiHub` is the wiki's front page; `Tooltip` is a hover box. |
 | `src/pages/wiki/[kind]/[slug].astro` | Builds a page per entry. |
+| `src/pages/integrations/[integration]/[kind]/[slug].astro` | Builds a page per integration entry. |
 | `src/pages/tips/[kind]/[slug].astro` | Builds each hover box as a piece of HTML, fetched when a reference is hovered (`src/scripts/tooltips.ts`). |
 | `src/routeData.ts` | Marks the sidebar link an entry's page belongs under (Cards, on a card's page) as the current one. |
 | `src/styles/wiki.css` | All of the wiki's styles. Anything inside `.sts-wiki-page` makes its page full width. |

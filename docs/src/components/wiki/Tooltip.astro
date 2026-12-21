@@ -3,6 +3,7 @@
 // or keyword's icon and text.
 // Served on its own at /tips/<kind>/<slug>/ and fetched when a reference is hovered (src/scripts/tooltips.ts).
 import CardFace from './CardFace.astro';
+import IntegrationBadge from './IntegrationBadge.astro';
 import { asset, refs, type Card } from '../../lib/data';
 import { kinds, type Entry, type Kind, type KindKey } from '../../lib/wiki';
 
@@ -40,6 +41,11 @@ const meta = kind.facts(item)[0]?.value;
 				<p class="sts-tooltip__title">{item.title}</p>
 				{meta && <p class="sts-tooltip__meta">{meta}</p>}
 				<p set:html={refs.terms(kind.text(item), 'hover')} />
+				{item.integration && (
+					<p>
+						<IntegrationBadge integration={item.integration} link={false} />
+					</p>
+				)}
 				{other.flavor && <p class="sts-flavor">{other.flavor}</p>}
 			</div>
 		</div>

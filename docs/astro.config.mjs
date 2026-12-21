@@ -59,6 +59,11 @@ export default defineConfig({
 					],
 				},
 				{
+					// One page per integration (src/content/docs/integrations/<key>.mdx), listed as they're added.
+					label: 'Integrations',
+					items: [{ autogenerate: { directory: 'integrations' } }],
+				},
+				{
 					label: 'SpireKit',
 					items: [{ slug: 'spirekit/overview' }],
 				},

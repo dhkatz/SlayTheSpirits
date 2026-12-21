@@ -1,0 +1,19 @@
+---
+// A page for every card, relic, potion, event and keyword an integration adds, under its integration's page:
+// /integrations/aram-mayhem/relics/chaser/. The mod's own entries are under /wiki/ (src/pages/wiki/[kind]/[slug].astro).
+import WikiEntry from '../../../../components/wiki/WikiEntry.astro';
+import { content } from '../../../../lib/data';
+import { integrationContent, type Entry, type KindKey } from '../../../../lib/wiki';
+
+export function getStaticPaths() {
+	return content.integrations.flatMap((info) =>
+		integrationContent(info.key).flatMap(({ kind, items }) =>
+			items.map((item) => ({ params: { integration: info.key, kind: kind.key, slug: item.slug }, props: { kind: kind.key, item } }))
+		)
+	);
+}
+
+const { kind, item } = Astro.props as { kind: KindKey; item: Entry };
+---
+
+<WikiEntry kind={kind} item={item} />

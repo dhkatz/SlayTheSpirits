@@ -1,5 +1,13 @@
 {
 	"$comment": "How the wiki names, colors and orders the game's categories. Pools are keyed by the C# pool class the mod registers content into (SlayTheSpiritsMod.cs); scripts/extract-content.mjs fails the build on a pool missing here. Card colors are the game's CardPoolModel.DeckEntryCardColor, except the Fool, whose DeckEntryCardColor is the Ironclad's red; it uses its frame's yellow (card_frame_yellow). frame, energy and energyOutline are the pool's CardFrameMaterialPath, EnergyColorName and EnergyOutlineColor (default 5C5440). found sentences use the Markdown pages' shorthand: :kw[Shot], :char[Ironclad], [links](play/rest-sites/) and **bold** (refs.inline in src/lib/refs.mjs).",
+	"$integrationsComment": "Other mods Slay the Spirits adds content for. Each has a page, src/content/docs/integrations/<key>.mdx (the build fails without one). A pool belongs to one with \"integration\": <key>, and so does everything in it; so do the powers of the enemy runes registered with context.Hextech.AddEnemyHex.",
+	"integrations": {
+		"aram-mayhem": {
+			"name": "ARAM: Mayhem",
+			"url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3747501308",
+			"blurb": "Tavern runes for its act-start rune choice, and enemy Tavern runes for its enemy hexes."
+		}
+	},
 	"cardPools": {
 		"ColorlessCardPool": {
 			"key": "colorless",
@@ -101,12 +109,14 @@
 		"HextechRunes": {
 			"key": "runes",
 			"name": "Tavern rune",
-			"found": "Only with the [ARAM: Mayhem](https://steamcommunity.com/sharedfiles/filedetails/?id=3747501308) mod installed: its rune choice at the start of each act can offer it, in multiplayer runs while **Tavern Runes** is on."
+			"integration": "aram-mayhem",
+			"found": "Only with the [ARAM: Mayhem](integrations/aram-mayhem/) mod installed: its rune choice at the start of each act can offer it, in multiplayer runs while **Tavern Runes** is on."
 		},
 		"HextechEnemyRunes": {
 			"key": "enemy-runes",
 			"name": "Enemy Tavern rune",
-			"found": "Only with the [ARAM: Mayhem](https://steamcommunity.com/sharedfiles/filedetails/?id=3747501308) mod (0.10.2 or later) installed: it can give the enemies this for the act, in multiplayer runs while **Tavern Runes** is on. Every enemy gets it in each combat; the numbers are for acts 1/2/3."
+			"integration": "aram-mayhem",
+			"found": "Only with the [ARAM: Mayhem](integrations/aram-mayhem/) mod (0.10.2 or later) installed: it can give the enemies this for the act, in multiplayer runs while **Tavern Runes** is on. Every enemy gets it in each combat; the numbers are for acts 1/2/3."
 		}
 	},
 	"potionPools": {

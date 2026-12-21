@@ -9,7 +9,7 @@
 //         src/lib/taxonomy.json                               (how the wiki names and colors pools, rarities, targets)
 //         game-assets/                                        (card pieces, keywords and characters from the game,
 //                                                              see extract-game-art.mjs)
-// Writes: src/generated/content.json (cards, relics, potions, events, glossary, characters),
+// Writes: src/generated/content.json (cards, relics, potions, events, glossary, characters, integrations),
 //         public/generated/images/**, public/generated/cards/** (tinted card layers and card icons)
 //
 // The C# is read with patterns, not a compiler. Anything it doesn't recognise fails the build with a message saying
@@ -104,7 +104,7 @@ const termsBySlug = new Map();
 function addTerm(term, phrases = []) {
 	const slug = slugOf(term.title);
 	if (glossary.some((other) => other.slug === slug)) return null; // earlier keywords win (the mod's come first)
-	const entry = { ...term, slug, tips: term.tips ?? [], body: '', searchText: '' };
+	const entry = { ...term, slug, integration: null, page: null, tips: term.tips ?? [], body: '', searchText: '' };
 	glossary.push(entry);
 	termsById.set(entry.id, entry);
 	termsBySlug.set(entry.slug, entry);
@@ -326,6 +326,13 @@ function pool(model, table, className) {
 	return found;
 }
 
+/** The integration (another mod, see integrations in src/lib/taxonomy.json) a pool's content belongs to, if any. */
+function integrationOf(model, poolInfo) {
+	const key = poolInfo?.integration ?? null;
+	if (key && !taxonomy.integrations[key]) fail(model, `its pool's integration ${key} isn't in integrations in src/lib/taxonomy.json`);
+	return key;
+}
+
 function known(model, value, list, what) {
 	if (value && !list.includes(value)) fail(model, `unknown ${what} ${value}; add it to src/lib/taxonomy.json`);
 	return value;
@@ -334,7 +341,7 @@ function known(model, value, list, what) {
 /** Fields every wiki entry has. */
 function common(name, found, text, entry) {
 	const title = text[`${entry}.title`] ?? fail(name, 'missing title');
-	return { id: entry, slug: slugOf(title ?? entry), title, source: { path: found.path, line: found.line } };
+	return { id: entry, slug: slugOf(title ?? entry), title, integration: null, page: null, source: { path: found.path, line: found.line } };
 }
 
 // --- Characters ---------------------------------------------------------------------------------------------------
@@ -410,6 +417,7 @@ const cards = registered('Card')
 			pool: poolInfo.key,
 			poolName: poolInfo.name,
 			poolColor: poolInfo.color,
+			integration: integrationOf(name, poolInfo),
 			character: poolInfo.character ? poolInfo.key : null,
 			found: poolInfo.character
 				? taxonomy.characterFound.replaceAll('{name}', poolInfo.name)
@@ -453,6 +461,7 @@ function relicEntry(name, poolInfo, rarity, found, foundText = poolInfo.found) {
 		...common(name, found, relicText, entry),
 		pool: poolInfo.key,
 		poolName: poolInfo.name,
+		integration: integrationOf(name, poolInfo),
 		found: foundText,
 		rarity: known(name, rarity ?? fail(name, "can't read its rarity"), taxonomy.rarities, 'rarity'),
 		description,
@@ -489,13 +498,17 @@ for (const [, name, tier, character] of read(join(mod, 'SlayTheSpiritsMod.cs')).
 // Enemy Tavern runes: `context.Hextech.AddEnemyHex<SpiritsX, SpiritsXPower>(HextechRarity.Gold, 1, 1, 2, ...)`. The
 // relic is only ARAM's display for them; its description gives every act's number.
 const enemyRunePool = pool('Enemy Tavern runes', 'relicPools', 'HextechEnemyRunes') ?? {};
-for (const [, name, tier] of read(join(mod, 'SlayTheSpiritsMod.cs')).matchAll(/\.AddEnemyHex<(\w+), \w+>\(HextechRarity\.(\w+)/g)) {
+// The power is what the enemies actually get, so its keyword belongs to the same integration.
+for (const [, name, power, tier] of read(join(mod, 'SlayTheSpiritsMod.cs')).matchAll(/\.AddEnemyHex<(\w+), (\w+)>\(HextechRarity\.(\w+)/g)) {
 	const found = relicClasses.get(name);
 	if (!found) {
 		fail(name, 'registered as an enemy rune but no class found in Relics/');
 		continue;
 	}
 	relics.push(relicEntry(name, enemyRunePool, tier, found));
+	const term = termsById.get(gameTermId('power', power));
+	if (!term) fail(power, `registered as ${name}'s power but it isn't a keyword (no title in powers.json?)`);
+	else term.integration = integrationOf(power, enemyRunePool);
 }
 
 // --- Potions ------------------------------------------------------------------------------------------------------
@@ -519,6 +532,7 @@ const potions = registered('Potion').map(({ pool: poolClass, name }) => {
 		...common(name, found, potionText, entry),
 		pool: poolInfo.key,
 		poolName: poolInfo.name,
+		integration: integrationOf(name, poolInfo),
 		found: poolInfo.found,
 		drink: termsById.get(`drink:${drink}`)?.slug ?? fail(name, `PenaltyKind.${drink} isn't on the drink ladder`),
 		sips,
@@ -610,13 +624,25 @@ const events = [...modFile.matchAll(/\.AddEvent<(\w+)>\(\)/g)].map(([, name]) =>
 
 const kinds = { cards, relics, potions, events, keywords: glossary.filter((term) => term.local) };
 
+// Every entry's page: /wiki/<kind>/<slug>/, or for an integration's, /integrations/<key>/<kind>/<slug>/ (its pages
+// live with the integration, like its list). Slugs stay unique per kind either way: hover boxes and refs go by slug.
 for (const [kind, list] of Object.entries(kinds)) {
 	const seen = new Map();
 	for (const item of list.filter(Boolean)) {
-		if (seen.has(item.slug)) fail(item.id, `its page /wiki/${kind}/${item.slug}/ clashes with ${seen.get(item.slug)}`);
+		item.page = item.integration ? `integrations/${item.integration}/${kind}/${item.slug}/` : `wiki/${kind}/${item.slug}/`;
+		if (seen.has(item.slug)) fail(item.id, `its slug ${item.slug} (page /${item.page}) clashes with ${seen.get(item.slug)}`);
 		seen.set(item.slug, item.id);
 	}
 }
+
+// Every integration has a page, which introduces it and lists what it adds (IntegrationContent.astro).
+const integrations = Object.entries(taxonomy.integrations).map(([key, info]) => {
+	const page = `integrations/${key}/`;
+	if (!['md', 'mdx'].some((ext) => existsSync(join(docs, `src/content/docs/integrations/${key}.${ext}`)))) {
+		fail(`integration ${key}`, `no page; add src/content/docs/integrations/${key}.mdx`);
+	}
+	return { key, name: info.name, url: info.url, blurb: info.blurb, page };
+});
 
 // Hand-written notes (src/content/notes/<kind>/<slug>.md) are shown on the matching wiki page. One whose entry was
 // renamed or removed would silently vanish, so it fails the build instead.
@@ -627,7 +653,7 @@ for (const [kind, list] of Object.entries(kinds)) {
 	const slugs = new Set(list.filter(Boolean).map((item) => item.slug));
 	for (const file of readdirSync(folder).filter((f) => /\.mdx?$/.test(f))) {
 		const slug = file.replace(/\.mdx?$/, '');
-		if (!slugs.has(slug)) fail(`notes/${kind}/${file}`, `nothing has the page /wiki/${kind}/${slug}/`);
+		if (!slugs.has(slug)) fail(`notes/${kind}/${file}`, `no ${kind} entry has the slug ${slug}`);
 	}
 }
 
@@ -645,7 +671,7 @@ if (errors.length > 0) {
 
 const out = join(docs, 'src/generated/content.json');
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, JSON.stringify({ cards, relics, potions, events, glossary, characters }, null, '\t'));
+writeFileSync(out, JSON.stringify({ cards, relics, potions, events, glossary, characters, integrations }, null, '\t'));
 console.log(
 	`extract-content: ${cards.length} cards, ${relics.length} relics, ${potions.length} potions, ${events.length} events, ${glossary.length} keywords -> ${out}`
 );
